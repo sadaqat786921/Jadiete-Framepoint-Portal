@@ -1,0 +1,11 @@
+{
+  "title": "Jadeite Systems \u00b7 Quote Builder",
+  "description": "Jadeite Glazing \u2014 Quote Builder: draw and price windows and doors, build quotes, visualise them on the home, get them signed and order from suppliers.",
+  "language": "en-GB",
+  "robots": {
+    "index": false
+  },
+  "icons": {
+    "icon": "favicon.png"
+  }
+}
