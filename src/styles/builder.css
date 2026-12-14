@@ -179,3 +179,14 @@ fieldset:disabled .opt, fieldset:disabled .swatch { cursor: not-allowed; opacity
 .fpd-tool:disabled { opacity: .4; cursor: default; }
 .fpd-foot { position: absolute; bottom: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; border-top: 1px solid var(--border); z-index: 5; }
 .sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.lay-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.lay-switch button { border: 0; background: none; height: 30px; padding: 0 10px; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.lay-switch button.on { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.lay-switch.dark { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); }
+.lay-switch.dark button { color: #cfe3de; }
+.lay-switch.dark button.on { background: var(--primary); color: var(--deep); }
+.fp-account.light { color: var(--text); }
+.fp-account.light .muted { color: var(--muted) !important; }
+.fp-account.light:hover, .fp-icon.light:hover { background: var(--bg); }
+.fp-icon.light { color: var(--text-2); border-color: var(--border); }
+.main .fp-content { max-width: none; }

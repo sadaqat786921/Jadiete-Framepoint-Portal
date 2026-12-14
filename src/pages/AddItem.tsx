@@ -62,7 +62,7 @@ export default function AddItem() {
           </div>
         )}
       </div>
-      {pick && <NewItemModal product={pick} onClose={() => setPick(null)} onCreate={(loc, jt) => create(q.id, pick.id, loc, jt)} />}
+      {pick && <NewItemModal product={pick} onClose={() => setPick(null)} onCreate={(loc, jt, cp) => create(q.id, pick.id, loc, jt, cp)} />}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { useStore, gbp } from '../data/store';
 import {
   Item, Opener, Pane, BarType, productById, isDoorKind, WINDOW_OPENERS, DOOR_OPENERS, FRAMES, SASHES, MULLIONS, BEADS, JOINTS, CILLS, COLOURS, colourByName, FOIL_NAMES, PAINT_NAMES, PAINT_BASES,
   UNITS, MORE_UNITS, PANEL, TEXTURES, SPACERS, SOLAR, SELF_CLEAN, BAR_TYPES, BAR_STYLES, WIN_HANDLES, DOOR_HANDLES, DOOR_HANDLE_TYPES, HINGES, LETTERBOXES, KNOCKERS, VENTS, STAYS, EXTRAS,
-  stylesFor, linePrice, nameOf, editable, qRef, custName, uid, CustomExtra, pane as mkPane, Col,
+  stylesFor, isSash, linePrice, nameOf, editable, qRef, custName, uid, CustomExtra, pane as mkPane, Col,
 } from '../data/qb';
 import { setSize, setColW, setRowH, splitV, splitH, MIN } from '../data/shape';
 import { WindowDrawing, paneRects } from '../components/Drawing';
@@ -153,7 +153,9 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
   const p = productById(it.productId);
   const styles = stylesFor(p);
   const unit = door ? 'DG Toughened' : undefined;
-  const [shape, setShape] = useState<Shape | null>(null);
+  const sashWin = isSash(p);
+  const facetPreset = (): Shape | null => { if (!it.coupled) return null; const n = it.coupled.facets, fw = n > 4 ? 600 : 800, h = 1200; return { w: fw * n, h, cols: Array.from({ length: n }, () => ({ w: fw, panes: [mkPane(h, 'fixed', unit)] })) }; };
+  const [shape, setShape] = useState<Shape | null>(facetPreset);
   const [pickStyle, setPickStyle] = useState(door);
   const [drag, setDrag] = useState<null | { pts: [number, number][] }>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -167,7 +169,8 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
     if (!shape) {
       const w = Math.round((maxX - minX) / 10) * 10, h = Math.round((maxY - minY) / 10) * 10;
       if (w < 300 || h < 300) { toast('Initial frame design should not be too narrow or too short. Please try again'); return; }
-      setShape({ w, h, cols: [{ w, panes: [mkPane(h, 'fixed', unit)] }] });
+      const half = Math.round(h / 20) * 10;
+      setShape({ w, h, cols: [{ w, panes: sashWin ? [mkPane(half), mkPane(h - half)] : [mkPane(h, 'fixed', unit)] }] });
       return;
     }
     const a = pts[0], b = pts[pts.length - 1];
@@ -193,7 +196,7 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
   const rects = shape ? paneRects(toItem(shape)) : [];
   return (
     <>
-      <div className="fpd-hint small">{!shape ? (door ? 'Select a door style to start.' : 'Draw the outline of the frame on the grid.') : <><b>Midrail, mullions and transoms</b> — draw a line on top of the drawing to add one. Tap the green tick when you're done.</>}</div>
+      <div className="fpd-hint small">{!shape ? (door ? 'Select a door style to start.' : sashWin ? 'Draw the outline of the sash window on the grid. The top and bottom sashes are added for you.' : 'Draw the outline of the frame on the grid.') : it.coupled ? <><b>{it.coupled.type} · {it.coupled.facets} facet{it.coupled.facets === 1 ? '' : 's'}</b> — draw a line on a facet to add mullions or transoms. Tap the green tick when you're done; change sizes after.</> : <><b>Midrail, mullions and transoms</b> — draw a line on top of the drawing to add one. Tap the green tick when you're done.</>}</div>
       <div className="fpd-stage" style={{ padding: 0 }}>
         <svg ref={svg} viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: ro ? 'default' : 'crosshair' }}
           onPointerDown={e => { if (ro || pickStyle) return; (e.target as Element).setPointerCapture?.(e.pointerId); setDrag({ pts: [pt(e)] }); }}
@@ -213,7 +216,7 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
         </svg>
       </div>
       <div className="fpd-tools right">
-        <button className="fpd-tool danger" title="Delete drawing" disabled={!shape || ro} onClick={() => { setShape(null); if (door) setPickStyle(true); }}><IconTrash size={19} /></button>
+        <button className="fpd-tool danger" title="Delete drawing" disabled={!shape || ro} onClick={() => { setShape(facetPreset()); if (door) setPickStyle(true); }}><IconTrash size={19} /></button>
         <button className="fpd-tool ok" title="Confirm drawing" disabled={!shape || ro} onClick={() => shape && onDone(toItem(shape))}><IconCheck size={22} /></button>
       </div>
       {pickStyle && (

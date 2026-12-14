@@ -4,7 +4,7 @@ import { IconSearch, IconUserPlus, IconPhoto, IconInfoCircle } from '@tabler/ico
 import { Modal, Field, Check, Avatar, Tag } from './ui';
 import { NumberInput } from './bits';
 import { useStore, gbp } from '../data/store';
-import { Customer, CustomLine, PartLine, Stage, DEFAULT_STAGES, custName, custInitials, uid, productById, newItem, Product } from '../data/qb';
+import { Customer, CustomLine, PartLine, Stage, DEFAULT_STAGES, COUPLED_TYPES, custName, custInitials, uid, productById, newItem, Product } from '../data/qb';
 
 export function CustomerModal({ value, onClose, onSaved }: { value?: Customer; onClose: () => void; onSaved?: (c: Customer) => void }) {
   const st = useStore();
@@ -102,17 +102,31 @@ export function NewQuoteModal({ onClose, customerId }: { onClose: () => void; cu
   );
 }
 
-export function NewItemModal({ product, onClose, onCreate }: { product: Product; onClose: () => void; onCreate: (location: string, jobType: string) => void }) {
+export function NewItemModal({ product, onClose, onCreate }: { product: Product; onClose: () => void; onCreate: (location: string, jobType: string, coupled?: { type: string; facets: number }) => void }) {
   const st = useStore();
   const [loc, setLoc] = useState('');
   const [jt, setJt] = useState(st.settings.jobTypes[0].name);
-  const rooms = ['Lounge', 'Kitchen', 'Bedroom 1', 'Bedroom 2', 'Bathroom', 'Landing', 'Front door', 'Back door', 'Garden room'];
+  const [ctype, setCtype] = useState('');
+  const [facets, setFacets] = useState('');
+  const coupled = product.kind === 'coupled';
+  const nf = parseInt(facets, 10);
+  const facetsOk = !coupled || (nf >= 1 && nf <= 8);
   return (
-    <Modal title={product.name} sub={product.range} onClose={onClose} width={520}
-      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!loc.trim()} onClick={() => onCreate(loc.trim(), jt)}>Save</button></>}>
-      <Field label="Job type"><select className="input" value={jt} onChange={e => setJt(e.target.value)}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
-      <Field label="Location"><input className="input" autoFocus value={loc} onChange={e => setLoc(e.target.value)} placeholder="e.g. Kitchen" /></Field>
-      <div className="hstack" style={{ gap: 6, flexWrap: 'wrap' }}>{rooms.map(r => <button key={r} className={`chip ${loc === r ? 'on' : ''}`} onClick={() => setLoc(r)}>{r}</button>)}</div>
+    <Modal title={coupled ? `${product.range} Coupled Items` : product.name} sub={coupled ? product.name : product.range} onClose={onClose} width={coupled ? 700 : 520}
+      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!loc.trim() || (coupled && (!ctype || !facetsOk))} onClick={() => onCreate(loc.trim(), jt, coupled ? { type: ctype, facets: nf } : undefined)}>Save</button></>}>
+      {coupled ? (
+        <div className="grid-2">
+          <Field label="Coupled Items Type"><select className="input" value={ctype} onChange={e => setCtype(e.target.value)}><option value="">Please select...</option>{COUPLED_TYPES.map(t => <option key={t}>{t}</option>)}</select></Field>
+          <Field label="Number of Facets" hint={facets && !facetsOk ? 'Enter a number from 1 to 8' : undefined}><input className="input" type="number" min={1} max={8} placeholder="1 to 8" value={facets} onChange={e => setFacets(e.target.value)} /></Field>
+          <Field label="Job Type"><select className="input" value={jt} onChange={e => setJt(e.target.value)}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
+          <Field label="Location"><input className="input" value={loc} onChange={e => setLoc(e.target.value)} /></Field>
+        </div>
+      ) : (
+        <>
+          <Field label="Job type"><select className="input" value={jt} onChange={e => setJt(e.target.value)}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
+          <Field label="Location"><input className="input" autoFocus value={loc} onChange={e => setLoc(e.target.value)} placeholder="e.g. Kitchen" /></Field>
+        </>
+      )}
     </Modal>
   );
 }
@@ -132,8 +146,9 @@ export function PagesFields({ pages, onChange }: { pages: PartLine['pages']; onC
 export const useCreateItem = () => {
   const st = useStore();
   const nav = useNavigate();
-  return (qid: string, productId: string, location: string, jobType: string) => {
+  return (qid: string, productId: string, location: string, jobType: string, coupled?: { type: string; facets: number }) => {
     const it = newItem(productId, location, jobType);
+    if (coupled) it.coupled = coupled;
     st.addLine(qid, it, `${productById(productId).name} added (${location})`);
     nav(`/quotes/${qid}/item/${it.id}`);
   };

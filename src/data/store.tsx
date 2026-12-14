@@ -12,12 +12,12 @@ export const gbp = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 export const gbp2 = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export type Note = { id: string; icon: 'sign' | 'lead' | 'order' | 'quote'; title: string; sub: string; to: string; when: string; read: boolean };
-type State = { me: string; users: User[]; settings: Settings; customers: Customer[]; quotes: QB[]; leads: Lead[]; orders: Order[]; notes: Note[]; apiKey: string };
+type State = { layout: 'top' | 'side'; me: string; users: User[]; settings: Settings; customers: Customer[]; quotes: QB[]; leads: Lead[]; orders: Order[]; notes: Note[]; apiKey: string };
 
 const fresh = (): State => {
   const quotes = SEED_QUOTES();
   return {
-    me: 'mh', users: DEFAULT_USERS.map(u => ({ ...u })), settings: DEFAULT_SETTINGS(), customers: SEED_CUSTOMERS.map(c => ({ ...c })), quotes, leads: SEED_LEADS.map(l => ({ ...l })), orders: SEED_ORDERS(quotes), apiKey: '',
+    layout: 'top', me: 'mh', users: DEFAULT_USERS.map(u => ({ ...u })), settings: DEFAULT_SETTINGS(), customers: SEED_CUSTOMERS.map(c => ({ ...c })), quotes, leads: SEED_LEADS.map(l => ({ ...l })), orders: SEED_ORDERS(quotes), apiKey: '',
     notes: [
       { id: 'n1', icon: 'lead', title: 'New design from the website', sub: 'Priya Desai designed 2 windows · Harrogate', to: '/leads', when: '08:52', read: false },
       { id: 'n2', icon: 'sign', title: 'Ashby Farm signed quote 401-1-v2', sub: 'Signed online by Helen Ashby · ready to order', to: '/quotes/q-ashby', when: 'Tue', read: false },

@@ -220,6 +220,7 @@ export type Item = {
   spacer: string; solar: string; selfClean: string;
   handle: string; stay: string; vent: string; hinge: string; letterbox: string; knocker: string; number: string;
   extras: string[]; custom: CustomExtra[];
+  coupled?: { type: string; facets: number };
 };
 export type PartLine = { id: string; type: 'part'; partId: string; location: string; jobType: string; qty: number; price: number; note: string; pages: { quote: boolean; survey: boolean; contract: boolean } };
 export type CustomLine = { id: string; type: 'custom'; name: string; location: string; jobType: string; unit: string; qty: number; cost: number; price: number; discountable: boolean; supplier: string; supplierRef: string; note: string; image?: string; pages: { quote: boolean; survey: boolean; contract: boolean } };
@@ -230,6 +231,8 @@ let seq = 100;
 export const uid = (p = 'i') => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export const isDoorKind = (k: Kind) => k === 'door' || k === 'bifold' || k === 'patio';
+export const isSash = (p: Product) => p.kind === 'window' && /sash|rose/i.test(p.name);
+export const COUPLED_TYPES = ['Flat coupled', 'Angled bay (135°)', 'Square bay (90°)', 'Bow window', 'Corner coupled (90°)'];
 export function newItem(productId: string, location: string, jobType: string): Item {
   const p = productById(productId);
   const door = isDoorKind(p.kind);
@@ -266,6 +269,7 @@ export const WINDOW_SHAPES: { id: string; label: string; make: () => { w: number
   { id: 'two', label: '2 panes', make: () => ({ w: 1200, h: 1200, cols: [{ w: 600, panes: [pane(1200, 'left')] }, { w: 600, panes: [pane(1200)] }] }) },
   { id: 'three', label: '3 panes', make: () => ({ w: 1800, h: 1200, cols: [{ w: 600, panes: [pane(1200, 'left')] }, { w: 600, panes: [pane(1200)] }, { w: 600, panes: [pane(1200, 'right')] }] }) },
   { id: 'twotop', label: '2 panes + top lights', make: () => ({ w: 1200, h: 1200, cols: [{ w: 600, panes: [pane(400, 'top'), pane(800)] }, { w: 600, panes: [pane(400, 'top'), pane(800)] }] }) },
+  { id: 'sash', label: 'Sash window', make: () => ({ w: 900, h: 1250, cols: [{ w: 900, panes: [{ ...pane(625), bars: 'georgian' as BarType, barStyle: 'Slim White', barGrid: [3, 2] as [number, number] }, pane(625)] }] }) },
   { id: 'threetop', label: '3 panes + top lights', make: () => ({ w: 1800, h: 1200, cols: [0, 1, 2].map(i => ({ w: 600, panes: [pane(400, i === 1 ? 'fixed' : 'top'), pane(800)] })) }) },
 ];
 
@@ -477,7 +481,7 @@ export const SEED_QUOTES = (): QB[] => [
     makeDoor('Front door', 'single', 'pv-comp', 'Anthracite Grey Grained'),
   ], { signing: { sentTo: 'dave.smith.home@gmail.com', sentOn: '28 Sep, 10:00', opened: '28 Sep, 18:20', signedBy: 'Sarah Smith', signedOn: '30 Sep, 19:42' }, order: 'o-smith' }),
   baseQ('q-evans', '409-1', 1, 'c-evans', 'jb', 'Bi-fold doors and garden room', 'Draft', '13 Oct, 09:40', [makeDoor('Garden room', 'bi4', 'al-bifold', 'Anthracite Grey Grained')]),
-  baseQ('q-hughes', '407-1', 1, 'c-hughes', 'ec', 'Sash windows', 'Sent', '11 Oct, 16:00', [makeWindow('Front bay', 'two', 'he-sash', { colour: 'Smooth White', bars: 'georgian' }), makeWindow('Bedroom', 'two', 'he-sash')], { signing: { sentTo: 'a.hughes@email.co.uk', sentOn: '11 Oct, 16:05' }, validUntil: '10 Nov' }),
+  baseQ('q-hughes', '407-1', 1, 'c-hughes', 'ec', 'Sash windows', 'Sent', '11 Oct, 16:00', [makeWindow('Front bay', 'sash', 'he-sash', { colour: 'Smooth White', texture: 'Arctic' }), makeWindow('Bedroom', 'sash', 'he-sash')], { signing: { sentTo: 'a.hughes@email.co.uk', sentOn: '11 Oct, 16:05' }, validUntil: '10 Nov' }),
   baseQ('q-noble1', '398-1', 1, 'c-noble', 'mh', 'Five windows', 'Locked', '02 Oct, 11:00', [makeWindow('Lounge', 'three', 'pv-flush', { colour: 'Chartwell Green' })], { archived: true }),
 ];
 
