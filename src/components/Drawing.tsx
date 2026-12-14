@@ -2,6 +2,7 @@
 // Used in the designer (with sizes and clickable panes), on quote rows, the quote PDF and the visualiser.
 import React, { useId } from 'react';
 import { Item, Pane, colourByName, productById, isDoorKind, isSash } from '../data/qb';
+import { textureMarks } from './Texture';
 
 export const FW = 70, MW = 80, SW = 60, CILL = 50;
 export const shade = (hex: string, amt: number) => {
@@ -146,7 +147,7 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
           <g>
             <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.glass})`} />
             <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.sky})`} />
-            {p.texture !== 'Clear' && <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.tex})`} />}
+            {p.texture !== 'Clear' && <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.tex}-${p.texture.replace(/\W/g, '')})`} />}
             <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill="none" stroke="#5c7d9e" strokeOpacity={0.5} strokeWidth={5} />
           </g>
         )}
@@ -245,10 +246,7 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
       <defs>
         <linearGradient id={g.glass} x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor={view === 'out' ? '#7fa9d8' : '#9cc3ea'} /><stop offset="0.55" stopColor={view === 'out' ? '#a9c8ea' : '#c4dcf3'} /><stop offset="1" stopColor={view === 'out' ? '#cfe0f3' : '#e4eef9'} /></linearGradient>
         <radialGradient id={g.sky} cx="0.3" cy="0.25" r="0.7"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.08" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-        <pattern id={g.tex} width="90" height="90" patternUnits="userSpaceOnUse">
-          <path d="M5 20 q20 -18 40 0 t40 0 M0 55 q22 -16 44 0 t44 0 M10 85 q18 -14 36 0 t36 0" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="3" />
-          <path d="M25 5 q-10 20 0 40 M70 40 q-10 20 0 40" fill="none" stroke="#3f6f9e" strokeOpacity=".18" strokeWidth="3" />
-        </pattern>
+        {[...new Set(rects.map(r => r.p.texture).filter(t => t !== 'Clear'))].map(t => <pattern key={t} id={`${g.tex}-${t.replace(/\W/g, '')}`} width="220" height="220" patternUnits="userSpaceOnUse"><g transform="scale(2.2)">{textureMarks(t, '#ffffff', '#2e4f73')}</g></pattern>)}
         <linearGradient id={g.fr} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={shade(fc, 0.04)} /><stop offset="1" stopColor={shade(fc, -0.06)} /></linearGradient>
         <filter id={g.sh} x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx={fs / 5} dy={fs / 3} stdDeviation={fs / 2.2} floodOpacity=".28" /></filter>
       </defs>

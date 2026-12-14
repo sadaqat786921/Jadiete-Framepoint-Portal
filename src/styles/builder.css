@@ -190,3 +190,8 @@ fieldset:disabled .opt, fieldset:disabled .swatch { cursor: not-allowed; opacity
 .fp-account.light:hover, .fp-icon.light:hover { background: var(--bg); }
 .fp-icon.light { color: var(--text-2); border-color: var(--border); }
 .main .fp-content { max-width: none; }
+.tex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-height: 440px; overflow-y: auto; padding: 4px; }
+.tex-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 10px 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font: inherit; color: var(--text-2); }
+.tex-card:hover { border-color: #b8e6da; }
+.tex-card.on { background: var(--tint); border: 2px solid var(--primary); color: var(--primary-dark); font-weight: 600; }
+.mr-auto { margin-right: auto; }

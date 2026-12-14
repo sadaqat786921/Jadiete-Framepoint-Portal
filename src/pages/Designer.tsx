@@ -15,6 +15,7 @@ import { setSize, setColW, setRowH, splitV, splitH, MIN } from '../data/shape';
 import { WindowDrawing, paneRects } from '../components/Drawing';
 import { Modal, Field, Switch, Check, useToast } from '../components/ui';
 import { NumberInput, Confirm } from '../components/bits';
+import { TextureSample, ALI_SLIDING } from '../components/Texture';
 
 type Tab = 'openers' | 'profile' | 'finish' | 'glass' | 'glazing' | 'hardware' | 'extras';
 const TABS: { id: Tab; label: string; pane?: boolean }[] = [
@@ -373,11 +374,14 @@ function GlassModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: num
   const [v, setV] = useState({ spacer: it.spacer, solar: it.solar, selfClean: it.selfClean });
   const [selKeys, setSelKeys] = useState<string[]>([`${ci}-${ri}`]);
   const rects = paneRects(it);
+  const prod = productById(it.productId);
+  const texList = [...TEXTURES, ...(prod.range === 'Aluminium' && prod.kind === 'patio' ? ALI_SLIDING : [])];
+  const doorPane = isDoorKind(prod.kind) && pane.opener !== 'fixed';
   const list = kind === 'tg' ? MORE_UNITS.filter(u => u.startsWith('TG')) : more ? [...UNITS, ...MORE_UNITS.filter(u => !u.startsWith('TG'))] : UNITS;
   const apply = (keys: string[]) => { up({ ...setPanes(it, keys, { unit: kind === 'panel' ? PANEL : unit, texture: tex }), ...v }); onClose(); };
   return (
-    <Modal title={`Glass at Pane ${L}`} onClose={onClose} width={760}
-      footer={<><button className="btn btn-grey" onClick={onClose}>Done</button><span className="ml-auto" /><button className="btn btn-outline" onClick={() => apply([`${ci}-${ri}`])}>Apply to Pane</button><button className="btn btn-outline" disabled={!selKeys.length} onClick={() => apply(selKeys)}>Apply to Selected ({selKeys.length})</button><button className="btn btn-primary" onClick={() => apply(allKeys(it))}>Apply to All</button></>}>
+    <Modal title={doorPane ? 'Glass at Door Pane Master' : `Glass at Pane ${L}`} onClose={onClose} width={760}
+      footer={rects.length > 1 ? <><button className="btn btn-grey" onClick={onClose}>Done</button><span className="ml-auto" /><button className="btn btn-outline" onClick={() => apply([`${ci}-${ri}`])}>Apply to Pane</button><button className="btn btn-outline" disabled={!selKeys.length} onClick={() => apply(selKeys)}>Apply to Selected ({selKeys.length})</button><button className="btn btn-primary" onClick={() => apply(allKeys(it))}>Apply to All</button></> : <><span className="ml-auto" /><button className="btn btn-grey" onClick={onClose}>Done</button><button className="btn btn-primary" onClick={() => apply([`${ci}-${ri}`])}>Apply to Pane</button><span className="mr-auto" /></>}>
       <MTabs value={t} onChange={setT} items={[{ id: 'panes', label: 'Panes' }, { id: 'textures', label: 'Textures' }, { id: 'spacers', label: 'Spacer Bars' }, { id: 'solar', label: 'Solar Control' }, { id: 'self', label: 'Self Clean' }]} />
       {t === 'panes' && (
         <>
@@ -389,8 +393,8 @@ function GlassModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: num
           </> : <span className="small muted">A solid panel instead of glass.</span>}
         </>
       )}
-      {t === 'textures' && <div className="sw-grid">{TEXTURES.map(x => <button key={x} className={`swatch ${tex === x ? 'on' : ''}`} onClick={() => setTex(x)}><span className="chipc tex" style={{ background: x === 'Clear' ? '#dbe9f2' : undefined }} /><span className="tiny">{x}</span></button>)}</div>}
-      {t === 'spacers' && <Choice options={SPACERS} value={v.spacer} onChange={x => setV(s => ({ ...s, spacer: x }))} cols={3} />}
+      {t === 'textures' && <div className="tex-grid">{texList.map(x => <button key={x} className={`tex-card ${tex === x ? 'on' : ''}`} onClick={() => setTex(x)}><TextureSample name={x} /><span className="small">{x}</span></button>)}</div>}
+      {t === 'spacers' && <Choice options={SPACERS} value={v.spacer} onChange={x => setV(s => ({ ...s, spacer: x }))} cols={3} render={o => <span className="vstack" style={{ alignItems: 'center', gap: 8, padding: '6px 0' }}><svg width="90" height="40" viewBox="0 0 90 40"><rect x="0" y="0" width="90" height="40" fill="#cfe0f3" /><rect x="0" y="16" width="90" height="8" fill={/Black/.test(o) ? '#1e1e1e' : /Grey/.test(o) ? '#7d8487' : '#f4f4f2'} stroke="#9aa3a6" /><rect x="0" y="0" width="90" height="4" fill="#9fb9d6" /><rect x="0" y="36" width="90" height="4" fill="#9fb9d6" /></svg><span>{o}</span></span>} />}
       {t === 'solar' && <Choice options={SOLAR} value={v.solar} onChange={x => setV(s => ({ ...s, solar: x }))} />}
       {t === 'self' && <Choice options={SELF_CLEAN} value={v.selfClean} onChange={x => setV(s => ({ ...s, selfClean: x }))} />}
       {rects.length > 1 && (
@@ -420,10 +424,21 @@ function GlazingModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: n
       <MTabs value={type} onChange={v => { setType(v); setStyle(BAR_STYLES[v][0]); }} items={BAR_TYPES.map(b => ({ id: b.id, label: b.label }))} />
       {type === 'astragal' && <span className="hstack small" style={{ gap: 8 }}><Switch on={b2b} onChange={setB2b} />Back-to-back spacer bars</span>}
       {type === 'leaded' && <Field label="Joint type"><Choice options={['Soldered', 'Overlay']} value={joint} onChange={setJoint} /></Field>}
-      <div style={{ maxHeight: 260, overflowY: 'auto' }}><Choice options={styles.includes(style) ? styles : [style.split(' · ')[0], ...styles].filter((x, i, a) => a.indexOf(x) === i)} value={style.split(' · ')[0]} onChange={setStyle} cols={type === 'georgian' ? 3 : 2} /></div>
+      <div style={{ maxHeight: 260, overflowY: 'auto' }}><Choice options={styles.includes(style) ? styles : [style.split(' · ')[0], ...styles].filter((x, i, a) => a.indexOf(x) === i)} value={style.split(' · ')[0]} onChange={setStyle} cols={3} render={o => <span className="vstack" style={{ alignItems: 'center', gap: 6, padding: '4px 0' }}><BarSample type={type} style={o} /><span>{o}</span></span>} /></div>
       {type !== 'diamonds' && <div className="hstack" style={{ gap: 10 }}><Field label="Bars layout"><div className="hstack" style={{ gap: 8 }}><NumberInput value={grid[0]} min={1} max={8} onChange={v => setGrid([v, grid[1]])} suffix="across" width={130} /><NumberInput value={grid[1]} min={1} max={8} onChange={v => setGrid([grid[0], v])} suffix="down" width={130} /></div></Field></div>}
       <Check on={all} onChange={setAll} label="Apply to all panes" />
     </Modal>
+  );
+}
+
+function BarSample({ type, style }: { type: BarType; style: string }) {
+  const col = /Black/i.test(style) ? '#26282a' : /Cherry|Mahogany/i.test(style) ? '#5c2a1d' : /Irish Oak/i.test(style) ? '#8b5a34' : /Rosewood/i.test(style) ? '#5a2a22' : /Cream/i.test(style) ? '#efe6cc' : /Antique/i.test(style) ? '#55585b' : /Silver/i.test(style) ? '#9aa0a5' : '#f4f5f4';
+  const w = type === 'astragal' ? 6 : type === 'georgian' ? (/Wide/.test(style) ? 5 : 3) : /Wide/.test(style) ? 2.4 : /Standard/.test(style) ? 1.8 : 1.3;
+  return (
+    <svg width="72" height="56" viewBox="0 0 72 56"><rect x="0" y="0" width="72" height="56" fill="#f4f5f4" stroke="#c9d1cf" /><rect x="5" y="5" width="62" height="46" fill="#a9c8ea" />
+      {type === 'diamonds' ? [-46, -23, 0, 23, 46, 69].map(d => <g key={d}><line x1={5 + d} y1={5} x2={51 + d} y2={51} stroke={col} strokeWidth={w} /><line x1={5 + d} y1={51} x2={51 + d} y2={5} stroke={col} strokeWidth={w} /></g>)
+        : <>{[25.6, 46.3].map(x => <rect key={x} x={x - w / 2} y={5} width={w} height={46} fill={type === 'astragal' ? '#f4f5f4' : col} stroke="#9aa3a6" strokeWidth={0.4} />)}<rect x={5} y={28 - w / 2} width={62} height={w} fill={type === 'astragal' ? '#f4f5f4' : col} stroke="#9aa3a6" strokeWidth={0.4} /></>}
+      <rect x="5" y="5" width="62" height="46" fill="none" stroke="#7e8a90" /></svg>
   );
 }
 
