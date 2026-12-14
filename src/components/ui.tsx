@@ -49,10 +49,12 @@ export function Dd({ children, icon }: { children: React.ReactNode; icon?: React
 }
 
 export function PageHead({ title, crumbs, actions }: { title: string; crumbs?: { label: string; to?: string }[]; actions?: React.ReactNode }) {
+  crumbs = crumbs?.filter(c => c.label !== 'Home');
+  if (crumbs && crumbs.length < 2) crumbs = undefined;
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
+        <h1 className="fp-h1">{title}</h1>
         {crumbs && (
           <div className="crumbs">
             {crumbs.map((c, i) => (

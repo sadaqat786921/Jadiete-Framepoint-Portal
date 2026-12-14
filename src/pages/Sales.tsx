@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   IconSearch, IconLayoutList, IconLayoutGrid, IconChevronDown, IconChevronUp, IconFileText, IconArchive, IconArchiveOff, IconPhone, IconMail, IconInbox, IconTruckDelivery,
   IconSend, IconCheck, IconFileDownload, IconEye, IconChevronRight, IconWorld, IconCopy, IconPlayerPlay, IconPlus, IconTrash, IconMapPin, IconUsers, IconCurrencyPound, IconChartBar, IconInfoCircle, IconPrinter,
-} from '@tabler/icons-react';
+  IconDownload,
+} from "@tabler/icons-react";
 import { useStore, gbp, fmtDate } from '../data/store';
 import {
   Lead, LeadItem, Item, Order, PartOrder, PartStatus, PRODUCTS, productById, newItem, DOOR_STYLES, stylesFor, pane, isDoorKind, custName, qRef, totals, linePrice, itemCost, uid, REPORT, MONTHS,
@@ -28,7 +29,7 @@ export function leadToItem(li: LeadItem, location: string): Item {
     it.w = li.w; it.h = li.h; it.cols = Array.from({ length: li.panes }, (_, i) => ({ w: i === li.panes - 1 ? li.w - w * (li.panes - 1) : w, panes: [pane(li.h, i === 0 ? 'left' : i === li.panes - 1 && li.panes > 2 ? 'right' : 'fixed')] }));
   }
   it.drawn = true;
-  it.finish = { frame: { out: li.colour, in: 'Smooth white' }, sash: { out: li.colour, in: 'Smooth white' }, cill: li.colour };
+  it.finish = { frame: { out: li.colour, in: 'Smooth White' }, sash: { out: li.colour, in: 'Smooth White' }, cill: li.colour };
   return it;
 }
 
@@ -69,7 +70,7 @@ export function Leads() {
               <div key={i} className="hstack" style={{ gap: 10, padding: 10, border: '1px solid var(--border)', borderRadius: 10 }}><span style={{ width: 70, height: 56 }}><WindowDrawing item={leadToItem(li, '')} /></span><div className="vstack" style={{ gap: 1 }}><b className="small">{i + 1}. {nameOf(st.settings, productById(li.productId))}</b><span className="tiny muted">{li.w} × {li.h}mm · {li.colour}{li.note ? ` · ${li.note}` : ''}</span></div></div>
             ))}</div>
             <div className="hstack" style={{ gap: 8 }}>
-              {l.customer ? <button className="btn btn-dark btn-sm" onClick={() => nav(`/customers/${l.customer}`)}>Open the customer</button> : <button className="btn btn-primary btn-sm" onClick={() => toQuote(l)}><IconFileText size={15} />Turn it into a quote</button>}
+              {l.customer ? <button className="btn btn-dark btn-sm" onClick={() => nav(`/customers/${l.customer}`)}>Open the customer</button> : <button className="btn btn-primary btn-sm" onClick={() => toQuote(l)}><IconFileText size={15} />Create Quote</button>}
               <a className="btn btn-grey btn-sm" href={`tel:${l.phone.replace(/\s/g, '')}`}><IconPhone size={15} />Call</a>
               <a className="btn btn-grey btn-sm" href={`mailto:${l.email}`}><IconMail size={15} />Email</a>
               <button className="btn btn-grey btn-sm ml-auto" onClick={() => { st.set('leads', ls => ls.map(x => (x.id === l.id ? { ...x, archived: !x.archived } : x))); toast(l.archived ? 'Lead brought back' : 'Lead archived'); }}>{l.archived ? <><IconArchiveOff size={15} />Bring back</> : <><IconArchive size={15} />Archive</>}</button>
@@ -81,8 +82,8 @@ export function Leads() {
   };
   return (
     <>
-      <PageHead title="Website leads" crumbs={[{ label: 'Home', to: '/' }, { label: 'Website leads' }]} actions={<Link to="/website" className="btn btn-outline"><IconWorld size={16} />Website designer</Link>} />
-      <span className="t2" style={{ marginTop: -10 }}>Homeowners who designed windows and doors on our website. Their designs come straight in, ready to turn into a quote.</span>
+      <PageHead title="Leads" actions={<Link to="/sales-agent" className="btn btn-outline"><IconWorld size={16} />Sales Agent</Link>} />
+      <span className="t2" style={{ marginTop: -10 }}>Quotes started by visitors on your website — view their details and designed items.</span>
       <div className="toolbar card" style={{ flexDirection: 'row', padding: 12 }}>
         <div className="input-icon" style={{ width: 280 }}><IconSearch size={16} /><input className="input" style={{ height: 36 }} placeholder="Search leads" value={find} onChange={e => setFind(e.target.value)} /></div>
         <button className={`chip ${tab === 'open' ? 'on' : ''}`} onClick={() => setTab('open')}>Open<span className="n">{st.leads.filter(l => !l.archived).length}</span></button>
@@ -90,7 +91,7 @@ export function Leads() {
         <span className="ml-auto"><Seg value={grid ? 'g' : 'l'} onChange={v => setGrid(v === 'g')} items={[{ id: 'l', label: 'List', icon: <IconLayoutList size={15} /> }, { id: 'g', label: 'Grid', icon: <IconLayoutGrid size={15} /> }]} /></span>
       </div>
       <div className={grid ? 'grid-2' : 'vstack'} style={{ gap: 12 }}>{list.map(l => <Card key={l.id} l={l} />)}</div>
-      {list.length === 0 && <Empty icon={<IconInbox size={22} />} title={tab === 'open' ? 'No new leads' : 'Nothing archived'} sub="Leads arrive when someone uses the designer on our website." />}
+      {list.length === 0 && <Empty icon={<IconInbox size={22} />} title={tab === 'open' ? 'No new leads' : 'Nothing archived'} sub="Leads arrive when someone uses the Sales Agent on our website." />}
     </>
   );
 }
@@ -100,30 +101,31 @@ const ptone: Record<PartStatus, string> = { New: 'grey', 'Ready to send': 'warn'
 export function Orders() {
   const st = useStore();
   const nav = useNavigate();
+  const toast = useToast();
   const [f, setF] = useState('All');
   const [find, setFind] = useState('');
   const rows = st.orders.flatMap(o => o.parts.map(p => ({ o, p })));
   const list = rows.filter(r => (f === 'All' || r.p.status === f) && (r.p.ref + r.p.supplier + custName(st.customers.find(c => c.id === r.o.customer))).toLowerCase().includes(find.toLowerCase()));
   return (
     <>
-      <PageHead title="Supplier orders" crumbs={[{ label: 'Home', to: '/' }, { label: 'Supplier orders' }]} />
-      <div className="card flush">
-        <div className="toolbar">
-          <div className="input-icon" style={{ width: 280 }}><IconSearch size={16} /><input className="input" style={{ height: 36 }} placeholder="Search order, supplier or customer" value={find} onChange={e => setFind(e.target.value)} /></div>
-          {['All', ...PART_STEPS].map(s => <button key={s} className={`chip ${f === s ? 'on' : ''}`} onClick={() => setF(s)}>{s}<span className="n">{rows.filter(r => s === 'All' || r.p.status === s).length}</span></button>)}
-        </div>
-        <table className="tbl">
-          <thead><tr><th>Order</th><th>Customer</th><th>Supplier</th><th>Items</th><th>Needed by</th><th>Cost inc VAT</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            {list.map(({ o, p }) => { const q = st.quotes.find(x => x.id === o.quote); const cost = p.lines.reduce((a, id) => { const l = q?.lines.find(x => x.id === id) as Item; return a + (l ? itemCost(l, st.settings) * l.qty : 0); }, 0); return (
-              <tr key={p.id} className="click" onClick={() => nav(`/orders/${o.id}`)}>
-                <td><b>{p.ref}</b><div className="tiny muted">Started {o.created}</div></td>
-                <td>{custName(st.customers.find(c => c.id === o.customer))}</td><td><b>{p.supplier}</b></td><td className="t2">{p.lines.length}</td>
-                <td className="t2">{fmtDate(p.requiredBy)}</td><td className="b">{gbp(cost * 1.2)}</td><td><Tag tone={ptone[p.status]}>{p.status}</Tag></td><td><IconChevronRight size={16} color="#6b7a78" /></td>
-              </tr>); })}
-            {list.length === 0 && <tr><td colSpan={8}><Empty icon={<IconTruckDelivery size={22} />} title="No orders here" sub="Orders start from a signed quote." /></td></tr>}
-          </tbody>
-        </table>
+      <PageHead title="Orders" />
+      <div className="hstack" style={{ gap: 10 }}>
+        <div className="input-icon" style={{ flex: 1 }}><IconSearch size={16} /><input className="input" placeholder="Search" value={find} onChange={e => setFind(e.target.value)} /></div>
+        {['All', ...PART_STEPS].map(s => <button key={s} className={`chip ${f === s ? 'on' : ''}`} onClick={() => setF(s)}>{s}<span className="n">{rows.filter(r => s === 'All' || r.p.status === s).length}</span></button>)}
+      </div>
+      <div className="vstack" style={{ gap: 10 }}>
+        {list.map(({ o, p }) => (
+          <div key={p.id} className="fp-row" style={{ cursor: 'pointer', paddingLeft: 20 }} onClick={() => nav(`/orders/${o.id}`)}>
+            <span className="bar" style={{ background: p.status === 'Accepted' ? '#1f9d5b' : p.status === 'Sent' ? '#0b6e5c' : p.status === 'Ready to send' ? '#e0a100' : '#c5cfcc' }} />
+            <div className="vstack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{p.ref}</b><span className="small muted">{custName(st.customers.find(c => c.id === o.customer))}</span></div>
+            <Tag tone={ptone[p.status]}>{p.status}</Tag>
+            <span className="small muted" style={{ width: 150 }}>Updated {p.acceptedOn || p.sentOn || o.created}</span>
+            <span className="small" style={{ width: 110 }}><b>{p.supplier}</b></span>
+            <span className="small muted" style={{ width: 70 }}>{p.lines.length} items</span>
+            <button className="fp-iconbtn" title="Download Part Order PDF" onClick={e => { e.stopPropagation(); toast(`${p.ref}.pdf downloaded`); }}><IconDownload size={17} /></button>
+          </div>
+        ))}
+        {list.length === 0 && <div className="card"><Empty icon={<IconTruckDelivery size={22} />} title="No orders" sub="Orders start from an accepted quote." /></div>}
       </div>
     </>
   );
@@ -149,45 +151,45 @@ export function OrderPage() {
   const notOrdered = q.lines.filter(l => l.type !== 'design');
   return (
     <>
-      <PageHead title={`Orders for ${custName(c)}`} crumbs={[{ label: 'Supplier orders', to: '/orders' }, { label: o.ref }]} actions={<><Link className="btn btn-outline" to={`/quotes/${q.id}`}><IconFileText size={16} />Open quote {qRef(q)}</Link><button className="btn btn-primary" disabled={!readyAll.length} onClick={() => { readyAll.forEach(p => upd(p.id, { status: 'Sent', sentOn: '16 Oct' })); toast(`${readyAll.length} order${readyAll.length === 1 ? '' : 's'} sent`); }}><IconSend size={16} />Send all ready orders{readyAll.length ? ` · ${readyAll.length}` : ''}</button></>} />
+      <PageHead title={`Order ${o.ref}`} crumbs={[{ label: 'Orders', to: '/orders' }, { label: o.ref }]} actions={<><Link className="btn btn-outline" to={`/quotes/${q.id}`}><IconFileText size={16} />Quote {qRef(q)}</Link><button className="btn btn-primary" disabled={!readyAll.length} onClick={() => { readyAll.forEach(p => upd(p.id, { status: 'Sent', sentOn: '16 Oct' })); toast(`${readyAll.length} order${readyAll.length === 1 ? '' : 's'} sent`); }}><IconSend size={16} />Send all ready{readyAll.length ? ` · ${readyAll.length}` : ''}</button></>} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2.2fr', gap: 20, alignItems: 'flex-start' }}>
         <div className="card">
-          <b style={{ fontSize: 15 }}>The job</b>
-          <div className="spec">{[['Quote', qRef(q)], ['Customer', custName(c)], ['Site', `${q.site.address}, ${q.site.postcode}`], ['Signed', q.signing?.signedOn ? `${q.signing.signedOn} by ${q.signing.signedBy}` : '—'], ['Items', String(q.lines.length)]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
-          <b style={{ fontSize: 15, marginTop: 6 }}>What it costs us</b>
+          <b style={{ fontSize: 15 }}>Order details</b>
+          <div className="spec">{[['Order reference', o.ref], ['Status', o.parts.every(p => p.status === 'Accepted') ? 'Accepted' : o.parts.some(p => p.status === 'Sent') ? 'Sent' : o.parts.some(p => p.status === 'Ready to send') ? 'Ready to send' : 'New'], ['Quote reference', qRef(q)], ['Last updated', q.edited], ['Total items', String(o.parts.reduce((a, p) => a + p.lines.length, 0))], ['Customer', custName(c)], ['Site address', `${q.site.address}, ${q.site.postcode}`]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+          <b style={{ fontSize: 15, marginTop: 6 }}>Total costing</b>
           <div className="vstack" style={{ gap: 6, padding: 12, background: 'var(--bg)', borderRadius: 10 }}>
-            <div className="between small"><span>Supplier orders (ex VAT)</span><b>{gbp(all)}</b></div><div className="between small"><span>VAT 20%</span><b>{gbp(all * 0.2)}</b></div><div className="between"><b>Total to suppliers</b><b>{gbp(all * 1.2)}</b></div>
-            <div className="between small" style={{ marginTop: 6 }}><span>We sold it for (ex VAT)</span><b>{gbp(t.nett)}</b></div>
+            <div className="between small"><span>Nett</span><b>{gbp(all)}</b></div><div className="between small"><span>VAT (20%)</span><b>{gbp(all * 0.2)}</b></div><div className="between"><b>Total</b><b>{gbp(all * 1.2)}</b></div>
+            <div className="between small" style={{ marginTop: 6 }}><span>Nett selling price</span><b>{gbp(t.nett)}</b></div>
           </div>
-          {notOrdered.length > 0 && <div className="alert info small"><IconInfoCircle size={16} />{notOrdered.length} item{notOrdered.length === 1 ? '' : 's'} (custom items and extras) are not in these orders: {notOrdered.map(l => l.location).join(', ')}.</div>}
+          {notOrdered.length > 0 && <div className="alert info small"><IconInfoCircle size={16} />{notOrdered.length === 1 ? '1 item is' : `${notOrdered.length} items are`} not included in orders to manufacturers: {notOrdered.map(l => l.location).join(', ')}.</div>}
         </div>
         <div className="vstack" style={{ gap: 16 }}>
           {o.parts.map(p => { const editable = p.status === 'New' || p.status === 'Ready to send'; const sup = st.settings.suppliers.find(s => s.name === p.supplier); return (
             <div key={p.id} className="card">
-              <div className="between"><div className="hstack" style={{ gap: 12 }}><Tile icon={<IconTruckDelivery size={20} />} size={42} /><div className="vstack" style={{ gap: 2 }}><b style={{ fontSize: 15 }}>{p.supplier}</b><span className="tiny muted">{p.ref}{p.supplierRef ? ` · their ref ${p.supplierRef}` : ''}</span></div></div><Tag tone={ptone[p.status]}>{p.status}</Tag></div>
+              <div className="between"><div className="hstack" style={{ gap: 12 }}><Tile icon={<IconTruckDelivery size={20} />} size={42} /><div className="vstack" style={{ gap: 2 }}><span className="tiny muted">Part Order · Manufacturer</span><b style={{ fontSize: 15 }}>{p.supplier}</b><span className="tiny muted">Reference {p.ref}{p.supplierRef ? ` · manufacturer ref ${p.supplierRef}` : ''}</span></div></div><Tag tone={ptone[p.status]}>{p.status}</Tag></div>
               <div className="hstack" style={{ gap: 6 }}>{PART_STEPS.map((s, i) => <div key={s} className="vstack" style={{ flex: 1, gap: 5 }}><div style={{ height: 5, borderRadius: 3, background: i <= PART_STEPS.indexOf(p.status) ? 'var(--primary)' : 'var(--border)' }} /><span className="tiny" style={{ color: i <= PART_STEPS.indexOf(p.status) ? 'var(--primary-dark)' : 'var(--muted)' }}>{s}</span></div>)}</div>
               <div className="hstack" style={{ gap: 10, flexWrap: 'wrap' }}>{items(p).map(l => <div key={l.id} className="hstack" style={{ gap: 8, padding: 8, border: '1px solid var(--border)', borderRadius: 10 }}><span style={{ width: 56, height: 46 }}><WindowDrawing item={l} /></span><div className="vstack" style={{ gap: 1 }}><b className="small">{l.location} ×{l.qty}</b><span className="tiny muted">{l.w} × {l.h}mm · {l.finish.frame.out}</span></div></div>)}</div>
               <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
                 <div className="grid-2">
-                  <Field label="Deliver to"><textarea className="input" rows={2} value={p.delivery} onChange={e => upd(p.id, { delivery: e.target.value })} /></Field>
+                  <Field label="Delivery address"><textarea className="input" rows={2} value={p.delivery} onChange={e => upd(p.id, { delivery: e.target.value })} /></Field>
                   <Field label="Delivery instructions"><textarea className="input" rows={2} value={p.instructions} onChange={e => upd(p.id, { instructions: e.target.value })} /></Field>
-                  <Field label="Needed by" hint={sup ? `${p.supplier} usually take ${sup.leadWeeks} weeks` : undefined}><input type="date" className="input" value={p.requiredBy} onChange={e => upd(p.id, { requiredBy: e.target.value })} /></Field>
-                  <Field label="Notes for the supplier"><textarea className="input" rows={2} value={p.notes} onChange={e => upd(p.id, { notes: e.target.value })} /></Field>
+                  <Field label="Required by" hint={sup ? `Usual lead time ${sup.leadWeeks} weeks` : undefined}><input type="date" className="input" value={p.requiredBy} onChange={e => upd(p.id, { requiredBy: e.target.value })} /></Field>
+                  <Field label="Notes"><textarea className="input" rows={2} value={p.notes} onChange={e => upd(p.id, { notes: e.target.value })} /></Field>
                 </div>
               </fieldset>
               <div className="hstack" style={{ gap: 8, flexWrap: 'wrap' }}>
-                <span className="small t2">Cost {gbp(costOf(p))} + VAT = <b>{gbp(costOf(p) * 1.2)}</b></span>
-                <button className="btn btn-grey btn-sm ml-auto" onClick={() => setPdf(p)}><IconEye size={15} />Order PDF</button>
-                {p.status === 'New' && <button className="btn btn-dark btn-sm" disabled={!p.delivery.trim() || !p.requiredBy} onClick={() => { upd(p.id, { status: 'Ready to send' }); toast(`${p.supplier} order checked and ready to send`); }}><IconCheck size={15} />Checked · ready to send</button>}
-                {p.status === 'Ready to send' && <><button className="btn btn-grey btn-sm" onClick={() => upd(p.id, { status: 'New' })}>Back to checking</button><button className="btn btn-primary btn-sm" onClick={() => setSend(p)}><IconSend size={15} />Send to {p.supplier}</button></>}
-                {p.status === 'Sent' && <button className="btn btn-primary btn-sm" onClick={() => setAccept(p)}><IconCheck size={15} />{p.supplier} accepted it</button>}
+                <span className="small t2">Manufacturer costing {gbp(costOf(p))} + VAT = <b>{gbp(costOf(p) * 1.2)}</b></span>
+                <button className="btn btn-grey btn-sm ml-auto" onClick={() => setPdf(p)}><IconEye size={15} />Part Order PDF</button>
+                {p.status === 'New' && <button className="btn btn-dark btn-sm" disabled={!p.delivery.trim() || !p.requiredBy} onClick={() => { upd(p.id, { status: 'Ready to send' }); toast(`${p.supplier} order checked and ready to send`); }}><IconCheck size={15} />Mark as ready to send</button>}
+                {p.status === 'Ready to send' && <><button className="btn btn-grey btn-sm" onClick={() => upd(p.id, { status: 'New' })}>Back to New</button><button className="btn btn-primary btn-sm" onClick={() => setSend(p)}><IconSend size={15} />Send Order</button></>}
+                {p.status === 'Sent' && <button className="btn btn-primary btn-sm" onClick={() => setAccept(p)}><IconCheck size={15} />Mark as accepted</button>}
               </div>
             </div>); })}
         </div>
       </div>
-      {send && <Confirm title={`Send the order to ${send.supplier}?`} body={<>Order {send.ref} goes to {st.settings.suppliers.find(s => s.name === send.supplier)?.email || 'the supplier'} with the drawings and sizes. It can't be changed after it is sent.</>} cta="Send order" onClose={() => setSend(null)} onYes={() => { upd(send.id, { status: 'Sent', sentOn: '16 Oct' }); toast(`Order sent to ${send.supplier}`); }} />}
+      {send && <Confirm title="Send Order?" body={<>Part order {send.ref} is sent to {send.supplier} ({st.settings.suppliers.find(s => s.name === send.supplier)?.email || 'the manufacturer'}) with the drawings and sizes. It can't be changed after it is sent.</>} cta="Send Order" onClose={() => setSend(null)} onYes={() => { upd(send.id, { status: 'Sent', sentOn: '16 Oct' }); toast(`Order sent to ${send.supplier}`); }} />}
       {accept && <AcceptModal p={accept} onClose={() => setAccept(null)} onSave={ref => { upd(accept.id, { status: 'Accepted', supplierRef: ref, acceptedOn: '16 Oct' }); st.notify({ icon: 'order', title: `${accept.supplier} accepted order ${ref}`, sub: custName(c), to: `/orders/${o.id}` }); toast(`${accept.supplier} accepted the order`); setAccept(null); }} />}
-      {pdf && <Modal title={`Order ${pdf.ref}`} sub={`To ${pdf.supplier}`} onClose={() => setPdf(null)} width={860} footer={<><button className="btn btn-grey" onClick={() => toast(`Downloading ${pdf.ref}.pdf`)}><IconFileDownload size={16} />Download</button><button className="btn btn-grey" onClick={() => window.print()}><IconPrinter size={16} />Print</button><button className="btn btn-primary" onClick={() => setPdf(null)}>Close</button></>}>
+      {pdf && <Modal title={`Part Order ${pdf.ref}`} sub={`To ${pdf.supplier}`} onClose={() => setPdf(null)} width={860} footer={<><button className="btn btn-grey" onClick={() => toast(`Downloading ${pdf.ref}.pdf`)}><IconFileDownload size={16} />Download</button><button className="btn btn-grey" onClick={() => window.print()}><IconPrinter size={16} />Print</button><button className="btn btn-primary" onClick={() => setPdf(null)}>Close</button></>}>
         <div className="vstack" style={{ gap: 14 }}>
           <div className="grid-3">{[['Supplier', pdf.supplier], ['Order', pdf.ref], ['Needed by', fmtDate(pdf.requiredBy)], ['Deliver to', pdf.delivery], ['Instructions', pdf.instructions || '—'], ['Notes', pdf.notes || '—']].map(([k, v]) => <div key={k} className="vstack" style={{ gap: 2 }}><span className="tiny muted">{k}</span><b className="small">{v}</b></div>)}</div>
           {items(pdf).map((l, i) => (
@@ -203,7 +205,7 @@ export function OrderPage() {
 }
 function AcceptModal({ p, onClose, onSave }: { p: PartOrder; onClose: () => void; onSave: (ref: string) => void }) {
   const [ref, setRef] = useState('');
-  return <Modal title={`${p.supplier} accepted the order`} sub="Add their order number so everyone can find it." onClose={onClose} width={440} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!ref.trim()} onClick={() => onSave(ref.trim())}>Save</button></>}><Field label="Their order number"><input className="input" autoFocus value={ref} onChange={e => setRef(e.target.value)} placeholder="e.g. SO-48302" /></Field></Modal>;
+  return <Modal title="Order accepted" sub={`Add ${p.supplier}'s order reference.`} onClose={onClose} width={440} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!ref.trim()} onClick={() => onSave(ref.trim())}>Save</button></>}><Field label="Manufacturer reference"><input className="input" autoFocus value={ref} onChange={e => setRef(e.target.value)} placeholder="e.g. SO-48302" /></Field></Modal>;
 }
 
 /* ---------------- reports ---------------- */
@@ -226,7 +228,7 @@ export function Reports() {
   const chart = MONTHS.map((m, i) => ({ m, quoted: Math.round(REPORT.quotes[i] * share), won: Math.round(REPORT.orders[i] * share) })).slice(12 - Math.max(span, 3));
   return (
     <>
-      <PageHead title="Reports" crumbs={[{ label: 'Home', to: '/' }, { label: 'Reports' }]} actions={<button className="btn btn-outline" onClick={() => window.print()}><IconPrinter size={16} />Print</button>} />
+      <PageHead title="Pulse" actions={<button className="btn btn-outline" onClick={() => window.print()}><IconPrinter size={16} />Print</button>} />
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: 14 }}>
         <span className="small b t2">Period</span>
         {PERIODS.map(([id, l]) => <button key={id} className={`chip ${period === id ? 'on' : ''}`} onClick={() => setPeriod(id)}>{l}</button>)}
@@ -234,7 +236,7 @@ export function Reports() {
         {period === 'custom' && <span className="hstack" style={{ gap: 6 }}><input type="date" className="input" style={{ height: 32 }} value={from} onChange={e => setFrom(e.target.value)} />to<input type="date" className="input" style={{ height: 32 }} value={to} onChange={e => setTo(e.target.value)} /></span>}
         {st.isManager && <select className="input ml-auto" style={{ width: 190, height: 34 }} value={who} onChange={e => setWho(e.target.value)}><option value="all">The whole company</option>{REPORT.people.map(([id]) => <option key={id} value={id}>{st.users.find(u => u.id === id)?.name}</option>)}</select>}
       </div>
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'customers', label: 'Customers' }, { id: 'quotes', label: 'Quotes and orders' }, { id: 'products', label: 'Products and materials' }, { id: 'prices', label: 'Prices' }, ...(st.isManager ? [{ id: 'team', label: 'Team' }] : [])]} />
+      <Tabs value={tab} onChange={setTab} items={[{ id: 'customers', label: 'Customers' }, { id: 'quotes', label: 'Quotes & Conversion' }, { id: 'products', label: 'Products & Materials' }, { id: 'prices', label: 'Prices' }, ...(st.isManager ? [{ id: 'team', label: 'Team' }] : [])]} />
       {tab === 'customers' && (
         <>
           <div className="grid-3">
@@ -297,11 +299,11 @@ export function Website() {
   const fromSite = st.leads.length;
   return (
     <>
-      <PageHead title="Website designer" crumbs={[{ label: 'Home', to: '/' }, { label: 'Website designer' }]} actions={<><button className="btn btn-outline" onClick={() => setHow(true)}><IconPlayerPlay size={16} />See how it works</button><button className="btn btn-primary" onClick={() => setTryIt(true)}><IconWorld size={16} />Try it as a homeowner</button></>} />
+      <PageHead title="Sales Agent" actions={<><button className="btn btn-outline" onClick={() => setHow(true)}><IconPlayerPlay size={16} />Watch video</button><button className="btn btn-primary" onClick={() => setTryIt(true)}><IconWorld size={16} />Try it as a homeowner</button></>} />
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, background: 'var(--deep)', color: '#fff', border: 0 }}>
         <Tile icon={<IconWorld size={24} />} size={52} color="#00c7a1" />
         <div className="vstack" style={{ gap: 4, flex: 1 }}><b style={{ fontSize: 17 }}>Turn website visitors into good leads</b><span style={{ color: '#cfe3dd' }}>Homeowners design their windows and doors on our website, then leave their details. The designs land in Website leads, ready for a quote.</span></div>
-        <span className="hstack" style={{ gap: 10 }}><Switch on={w.on} onChange={v => { setW({ on: v }); toast(v ? 'Website designer switched on' : 'Website designer switched off'); }} /><b>{w.on ? 'On' : 'Off'}</b></span>
+        <span className="hstack" style={{ gap: 10 }}><Switch on={w.on} onChange={v => { setW({ on: v }); toast(v ? 'Sales Agent switched on' : 'Sales Agent switched off'); }} /><b>{w.on ? 'On' : 'Off'}</b></span>
       </div>
       <div className="grid-3">
         {[['Leads from the website', fromSite, IconInbox], ['Turned into quotes', st.leads.filter(l => l.customer).length, IconFileText], ['Open now', st.leads.filter(l => !l.archived && !l.customer).length, IconUsers]].map(([l, v, I]: any) => <Link key={l} to="/leads" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Tile icon={<I size={20} />} size={44} /><div className="vstack" style={{ gap: 2 }}><span className="small t2">{l}</span><b style={{ fontSize: 22 }}>{v}</b></div></Link>)}
@@ -311,7 +313,7 @@ export function Website() {
           <b style={{ fontSize: 15 }}>How it looks to homeowners</b>
           <Field label="Welcome message"><textarea className="input" rows={2} value={w.greeting} onChange={e => setW({ greeting: e.target.value })} /></Field>
           <Field label="Button colour"><div className="hstack" style={{ gap: 8 }}>{['#00c7a1', '#0b6e5c', '#0b1f1b', '#2f6fde', '#d64545'].map(cc => <button key={cc} onClick={() => setW({ colour: cc })} style={{ width: 32, height: 32, borderRadius: 8, background: cc, border: w.colour === cc ? '3px solid #0b1f1b' : '1px solid var(--border)' }} />)}</div></Field>
-          <Field label="Products they can design"><div className="hstack" style={{ gap: 14, flexWrap: 'wrap' }}>{RANGES.filter(r => r !== 'Extras').map(r => <Check key={r} on={w.ranges.includes(r)} onChange={v => setW({ ranges: v ? [...w.ranges, r] : w.ranges.filter(x => x !== r) })} label={r} />)}</div></Field>
+          <Field label="Products they can design"><div className="hstack" style={{ gap: 14, flexWrap: 'wrap' }}>{RANGES.map(r => <Check key={r} on={w.ranges.includes(r)} onChange={v => setW({ ranges: v ? [...w.ranges, r] : w.ranges.filter(x => x !== r) })} label={r} />)}</div></Field>
           <Field label="Email new leads to"><input className="input" value={w.notify} onChange={e => setW({ notify: e.target.value })} /></Field>
         </div>
         <div className="card">
@@ -322,8 +324,8 @@ export function Website() {
         </div>
       </div>
       {tryIt && <WidgetModal onClose={() => setTryIt(false)} />}
-      {how && <Modal title="How the website designer works" onClose={() => setHow(false)} width={640} footer={<button className="btn btn-primary" onClick={() => { setHow(false); setTryIt(true); }}>Try it now</button>}>
-        {[['They design', 'The homeowner picks a product, types rough sizes and picks a colour. They can add more items.'], ['They send it', 'They leave their name, phone, email and a message.'], ['You get a lead', 'It appears in Website leads with every design, and we email ' + w.notify + '.'], ['You quote it', 'Press “Turn it into a quote”. The designs become quote items, ready to measure and price.']].map(([a, b], i) => <div key={a} className="hstack" style={{ gap: 12, alignItems: 'flex-start' }}><span className="tile" style={{ width: 30, height: 30, borderRadius: 15, background: 'var(--primary)', color: 'var(--deep)', fontWeight: 700 }}>{i + 1}</span><div className="vstack" style={{ gap: 2 }}><b>{a}</b><span className="small muted">{b}</span></div></div>)}
+      {how && <Modal title="About the Sales Agent" onClose={() => setHow(false)} width={640} footer={<button className="btn btn-primary" onClick={() => { setHow(false); setTryIt(true); }}>Try it now</button>}>
+        {[['They design', 'The homeowner picks a product, types rough sizes and picks a colour. They can add more items.'], ['They send it', 'They leave their name, phone, email and a message.'], ['You get a lead', 'It appears in Website leads with every design, and we email ' + w.notify + '.'], ['You quote it', 'Press “Create Quote”. The designs become quote items, ready to measure and price.']].map(([a, b], i) => <div key={a} className="hstack" style={{ gap: 12, alignItems: 'flex-start' }}><span className="tile" style={{ width: 30, height: 30, borderRadius: 15, background: 'var(--primary)', color: 'var(--deep)', fontWeight: 700 }}>{i + 1}</span><div className="vstack" style={{ gap: 2 }}><b>{a}</b><span className="small muted">{b}</span></div></div>)}
       </Modal>}
     </>
   );
@@ -335,12 +337,12 @@ function WidgetModal({ onClose }: { onClose: () => void }) {
   const opts = PRODUCTS.filter(p => w.ranges.includes(p.range));
   const [step, setStep] = useState(0);
   const [items, setItems] = useState<LeadItem[]>([]);
-  const [cur, setCur] = useState<LeadItem>({ productId: opts[0]?.id || 'pv-cas', w: 1200, h: 1200, colour: 'Smooth white', panes: 2, note: '' });
+  const [cur, setCur] = useState<LeadItem>({ productId: opts[0]?.id || 'pv-cas', w: 1200, h: 1200, colour: 'Smooth White', panes: 2, note: '' });
   const [me, setMe] = useState({ name: '', town: '', postcode: '', email: '', phone: '', message: '' });
   const p = productById(cur.productId);
   const done = () => {
     const id = `L-${119 + st.leads.length}`;
-    st.set('leads', ls => [{ id, name: me.name, town: me.town, postcode: me.postcode.toUpperCase(), email: me.email, phone: me.phone, created: '16 Oct, now', last: '16 Oct, now', source: 'Website designer', message: me.message, archived: false, items }, ...ls]);
+    st.set('leads', ls => [{ id, name: me.name, town: me.town, postcode: me.postcode.toUpperCase(), email: me.email, phone: me.phone, created: '16 Oct, now', last: '16 Oct, now', source: 'Website', message: me.message, archived: false, items }, ...ls]);
     st.notify({ icon: 'lead', title: 'New design from the website', sub: `${me.name} designed ${items.length} item${items.length === 1 ? '' : 's'} · ${me.town}`, to: '/leads' });
     toast('Sent · it is now in Website leads'); onClose();
   };

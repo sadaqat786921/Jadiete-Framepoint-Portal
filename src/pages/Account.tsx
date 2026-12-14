@@ -1,9 +1,9 @@
 // My profile, Help and guides, and Settings (Admin only).
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   IconUser, IconLock, IconKey, IconCopy, IconEye, IconEyeOff, IconChevronDown, IconChevronUp, IconHelpCircle, IconBook, IconSend, IconPhone, IconPlus, IconTrash, IconUpload,
-  IconBuilding, IconUsers, IconBox, IconCurrencyPound, IconTool, IconFileText, IconReceipt, IconAlertTriangle, IconCheck, IconRefresh, IconPencil, IconShieldCheck,
+  IconBuilding, IconUsers, IconPlayerPlay, IconBox, IconCurrencyPound, IconTool, IconFileText, IconReceipt, IconAlertTriangle, IconCheck, IconRefresh, IconPencil, IconShieldCheck,
 } from '@tabler/icons-react';
 import { useStore, gbp } from '../data/store';
 import { PRODUCTS, RANGES, Range, Role, User, uid, itemCost, makeWindow, roundUp, nameOf, Part, JobType } from '../data/qb';
@@ -25,8 +25,8 @@ export function Profile() {
   const make = () => { const k = `jgl_live_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`; setKey(k); st.set('apiKey', () => k.slice(-4)); toast('New key made · copy it now'); };
   return (
     <>
-      <PageHead title="My profile" crumbs={[{ label: 'Home', to: '/' }, { label: 'My profile' }]} />
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'me', label: 'My details' }, { id: 'security', label: 'Password and sign-in' }, { id: 'api', label: 'Connections' }]} />
+      <PageHead title="My Profile" />
+      <div className="fp-tabs">{[['me', 'My profile'], ['security', 'Security'], ['api', 'AdminBase']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'me' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 20 }}>
           <div className="card">
@@ -64,9 +64,9 @@ export function Profile() {
       )}
       {tab === 'api' && (
         <div className="card" style={{ maxWidth: 760 }}>
-          <b>Connect other systems</b>
+          <b>AdminBase</b>
           <span className="small muted">Used to link the Quote Builder to the Jadeite platform, for example to send signed quotes to the office.</span>
-          <Field label="Your user number"><div className="hstack" style={{ gap: 8 }}><input className="input" readOnly value={`usr_${me.id}_2026`} /><button className="btn btn-grey" onClick={() => { navigator.clipboard?.writeText(`usr_${me.id}_2026`).catch(() => {}); toast('Copied'); }}><IconCopy size={16} />Copy</button></div></Field>
+          <Field label="User ID"><div className="hstack" style={{ gap: 8 }}><input className="input" readOnly value={`usr_${me.id}_2026`} /><button className="btn btn-grey" onClick={() => { navigator.clipboard?.writeText(`usr_${me.id}_2026`).catch(() => {}); toast('Copied'); }}><IconCopy size={16} />Copy</button></div></Field>
           {key ? (
             <div className="vstack" style={{ gap: 8 }}>
               <div className="alert warn small"><IconAlertTriangle size={16} />Copy this key now. You will not see it again.</div>
@@ -86,56 +86,84 @@ export function Profile() {
   );
 }
 
-const FAQ: [string, [string, string][]][] = [
-  ['Getting started', [['Do I need to install anything?', 'No. The Quote Builder runs in the web browser on a computer or tablet. On an iPad, add it to the home screen for one-tap access.'], ['Can I use it without internet?', 'Yes, while designing. Your changes are kept on the device and saved when you are back online. Sending quotes needs internet.'], ['What screen size works best?', 'Any tablet or computer. A 12-inch tablet is ideal in a customer\'s home.']]],
-  ['Quotes', [['Why can\'t I change a quote?', 'Once a quote is downloaded, printed, emailed or a link is made, it is finished so the customer always sees what they agreed to. Press “New version” to make a copy you can change.'], ['Can one quote have products from different suppliers?', 'Yes. When the quote is signed, each supplier gets its own order.'], ['How do I see my cost price?', 'Tap the price at the top of the designer, or switch on Show prices on the quote.'], ['Can I add our terms to the quote?', 'Yes. Up to 3 PDFs from the document store go with each quote. Choose them on the Documents tab.']]],
-  ['Privacy', [['Who can see my quotes?', 'You, managers and admins. If the admin switches it on, salespeople only see their own customers.'], ['Do suppliers see our prices?', 'No. Suppliers only see their own order with cost prices.']]],
+const FAQ: [string, string][] = [
+  ['What do I need to use the Quote Builder?', 'A web browser. Google Chrome works best. It runs on a computer or a tablet; no installing.'],
+  ['Can I use it offline?', 'Yes, in the showroom and designer. Tap the wifi button in the designer. Your changes are saved when you are back online. Sending quotes needs internet.'],
+  ['Does it work on a tablet?', 'Yes, on any tablet 768 pixels wide or more, such as an iPad. Add it to your home screen for one-tap access.'],
+  ['What are the user roles?', 'User: designs and sends their own quotes. Manager: also sees everyone’s customers and quotes, and can archive customers. Admin: everything, including Settings.'],
+  ['Can salespeople only see their own customers?', 'Yes. An Admin can switch this on in Settings → Team members.'],
+  ['Can I use more than one manufacturer in a quote?', 'Yes. When the quote is accepted, Start Order makes one part order for each manufacturer, and you can send them all in one click.'],
+  ['Why is my quote locked?', 'A quote is locked (orange padlock) once it has been downloaded, emailed or printed, so the customer always sees what they were sent. Copy the quote to make a new draft version.'],
+  ['What do the quote icons mean?', 'Camera: Makeover (visualiser). Eye: preview the quote PDF without locking it. Copy: copy quote. Box: archive quote.'],
+  ['How do I see my cost price?', 'In the designer, tap the £ price at the bottom left. On the quote, switch on Pricing to see cost and sell prices.'],
+  ['How many PDFs can I attach to a quote?', 'Up to 3, from the Document Store, on the quote’s Documents tab.'],
+  ['Are the drawings to scale?', 'Yes. Every drawing is drawn to scale from the sizes you enter.'],
 ];
-const GUIDES: [string, string, string[]][] = [
-  ['Draw a window', 'Designing', ['Press New item and pick the product.', 'Choose the job and type where it goes.', 'Press and drag a box on the grid to draw the frame.', 'Draw a line up and down to split it into two panes, or across for a top light.', 'Press Confirm.']],
-  ['Choose which panes open', 'Designing', ['Open the “Which panes open” step.', 'Tap a pane on the drawing.', 'Pick left hung, right hung, top hung or fixed.']],
-  ['Two colours (dual colour)', 'Designing', ['Open Colours.', 'Choose Outside and pick a colour.', 'Switch off “Same colour inside and outside”, choose Inside and pick white.']],
-  ['Copy colours to every item', 'Designing', ['In the designer, press “Copy colours to other items”.', 'Tick the items to change.', 'Press Copy.']],
-  ['Add a bay or coupled windows', 'Designing', ['Pick “Bay or coupled windows”.', 'Draw the whole width, then draw lines to split each frame.', 'Add a bay pole from Extras if needed.']],
-  ['Add a cill, handles and extras', 'Designing', ['Frame step: choose the cill depth.', 'Handles step: choose the handle and vents.', 'Extras step: switch on what you need, or add your own.']],
-  ['Add an extra like scaffolding', 'Quotes', ['Press New item, then the Extras tab.', 'Pick the extra, set how many and the price.', 'Press Add to quote.']],
-  ['Give a discount', 'Pricing', ['On the Items tab, switch on Show prices.', 'Type the discount %. You can give up to your own limit.', 'Tick “Show on the quote” if the customer should see it.']],
-  ['One total for the job', 'Pricing', ['Switch on Show prices.', 'Tick “One total for the job”. Item prices are hidden on the quote.']],
-  ['Send a quote and get it signed', 'Quotes', ['Press Finish and send.', 'Check the preview, then press Email to the customer.', 'Leave “Add a link to sign online” ticked. You get a notification when they sign.']],
-  ['Make a picture of the home', 'Quotes', ['Open the Visualiser tab and upload a photo.', 'Press Start a makeover.', 'Place each item and drag it over the opening.', 'Press Make it look real, then Save picture.']],
-  ['Order from the suppliers', 'Orders', ['Open the signed quote and press Start the supplier orders.', 'Check each order and press Checked · ready to send.', 'Press Send. When they confirm, add their order number.']],
+const VIDEOS: [string, [string, string[]][]][] = [
+  ['Designing', [
+    ['Dual colour', ['Open FINISH.', 'Choose Foils.', 'Pick a colour with “& Smooth White” or “& White Grain” for a white inside.', 'Apply to Item.']],
+    ['Angled bay & flat coupled', ['Add a Coupled Item from the range.', 'Draw the full width, then draw lines to split each frame.', 'Add a load bearing bay pole from the Parts Shop if needed.']],
+    ['Custom item', ['On the quote, press New Custom Item.', 'Enter the name, prices, supplier and image.', 'Press Add to quote.']],
+    ['Dummy transom', ['Open GLAZING and choose Astragal.', 'Pick Chamfered dummy transom.', 'Apply.']],
+    ['Magic paintbrush', ['In the designer, tap the yellow paintbrush.', 'Choose FINISH or HANDLES.', 'Switch on the items to change, then apply.']],
+    ['Cill', ['Open PROFILE, then the CILL tab.', 'Choose the cill depth and apply.']],
+    ['Add-ons', ['Open EXTRAS.', 'Switch on what you need, or add a custom extra.', 'Apply.']],
+    ['Handles global', ['Set the handle on one item in HARDWARE.', 'Tap the paintbrush, choose HANDLES and apply to the other items.']],
+    ['Low threshold', ['On a door, open EXTRAS.', 'Switch on Low Threshold and apply.']],
+  ]],
+  ['Settings', [
+    ['Team member', ['Account → Settings → Team members.', 'Press Add team member, enter their details and role.']],
+    ['Payment terms', ['Settings → Payment terms.', 'Change the text and stage payments.', 'Choose whether to reset existing customers.']],
+    ['iPad shortcut', ['Open the Quote Builder in Safari.', 'Tap Share → Add to Home Screen.']],
+    ['One-off documents', ['On a quote, open DOCUMENTS.', 'Press Add one-off document and choose a PDF.']],
+    ['Document store', ['Settings → Document Store.', 'Upload PDFs you send with quotes.']],
+    ['Job types', ['Settings → Job types.', 'Add a job type with its pricing for windows and doors.']],
+    ['Archive/restore customers', ['My customers → archive button on a customer (Admin and Manager).', 'Switch to Archived to restore one.']],
+  ]],
+  ['Quotes', [
+    ['e-Sign Off', ['On DOCUMENTS, press Send for e-Sign Off.', 'The customer signs online and the quote becomes Accepted.']],
+    ['Quote link', ['On DOCUMENTS, press Quote link and copy it.', 'Send it by text or WhatsApp.']],
+    ['Copy quote', ['Press the copy icon on the quote.', 'A new draft version is made.']],
+    ['Copy item', ['On ITEMS, press the copy icon on the item.']],
+    ['Cover page', ['Settings → Company: switch on the cover page.', 'It is added to the front of every quote PDF.']],
+    ['Makeover visualiser', ['On VISUALISER, upload a photo of the house.', 'Start makeover, place each item and save.']],
+    ['Bring it to life', ['In a makeover, press Bring it to life.', 'The picture is made to look real.']],
+    ['Quote preview', ['Press the eye icon. The preview won’t lock or send the quote.']],
+  ]],
+  ['Pricing', [
+    ['Markup on cost', ['Settings → Pricing & markup.', 'Set the markup for each range.']],
+    ['Total figure for job', ['On ITEMS, switch on Pricing.', 'Tick Add total figure for job.']],
+    ['Itemised pricing', ['On ITEMS, switch on Pricing and untick Add total figure for job.', 'Each item shows its own price on the quote.']],
+  ]],
 ];
+
 export function Help() {
-  const st = useStore();
-  const toast = useToast();
-  const [open, setOpen] = useState<string | null>(FAQ[0][1][0][0]);
-  const [guide, setGuide] = useState<(typeof GUIDES)[number] | null>(null);
-  const [g, setG] = useState('All');
-  const [msg, setMsg] = useState('');
-  const admin = st.users.find(u => u.role === 'Admin');
+  const { section = 'faq' } = useParams();
+  const nav = useNavigate();
+  const [open, setOpen] = useState<string | null>(FAQ[0][0]);
+  const [video, setVideo] = useState<[string, string[]] | null>(null);
   return (
     <>
-      <PageHead title="Help and guides" crumbs={[{ label: 'Home', to: '/' }, { label: 'Help and guides' }]} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 20, alignItems: 'flex-start' }}>
-        <div className="vstack" style={{ gap: 20 }}>
-          <div className="card">
-            <div className="between"><b style={{ fontSize: 15 }}>Step-by-step guides</b><span className="hstack" style={{ gap: 6 }}>{['All', 'Designing', 'Quotes', 'Pricing', 'Orders'].map(x => <button key={x} className={`chip ${g === x ? 'on' : ''}`} onClick={() => setG(x)}>{x}</button>)}</span></div>
-            <div className="grid-2">{GUIDES.filter(x => g === 'All' || x[1] === g).map(x => <button key={x[0]} className="card hstack" style={{ flexDirection: 'row', gap: 12, padding: 12, textAlign: 'left', cursor: 'pointer' }} onClick={() => setGuide(x)}><Tile icon={<IconBook size={18} />} size={38} /><span className="vstack" style={{ gap: 2 }}><b className="small">{x[0]}</b><span className="tiny muted">{x[1]} · {x[2].length} steps</span></span></button>)}</div>
-          </div>
-          <div className="card">
-            <b style={{ fontSize: 15 }}>Questions people ask</b>
-            {FAQ.map(([sec, qs]) => <div key={sec} className="vstack" style={{ gap: 6 }}><span className="tiny b muted">{sec}</span>{qs.map(([q, a]) => <div key={q} style={{ border: '1px solid var(--border)', borderRadius: 10 }}><button className="between" style={{ width: '100%', border: 0, background: 'none', padding: '12px 14px', textAlign: 'left' }} onClick={() => setOpen(open === q ? null : q)}><b className="small">{q}</b>{open === q ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}</button>{open === q && <div className="small t2" style={{ padding: '0 14px 12px', lineHeight: 1.55 }}>{a}</div>}</div>)}</div>)}
-          </div>
+      <PageHead title={section === 'videos' ? 'How To Videos' : 'FAQ'} />
+      <div className="fp-tabs"><button className={section !== 'videos' ? 'on' : ''} onClick={() => nav('/help/faq')}>FAQ</button><button className={section === 'videos' ? 'on' : ''} onClick={() => nav('/help/videos')}>How To Videos</button></div>
+      {section !== 'videos' ? (
+        <div className="vstack" style={{ gap: 8, maxWidth: 900 }}>
+          {FAQ.map(([q, a]) => <div key={q} className="card" style={{ padding: 0, gap: 0 }}><button className="between" style={{ width: '100%', border: 0, background: 'none', padding: '14px 16px', textAlign: 'left' }} onClick={() => setOpen(open === q ? null : q)}><b>{q}</b>{open === q ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}</button>{open === q && <div className="t2" style={{ padding: '0 16px 14px', lineHeight: 1.6, fontSize: 13.5 }}>{a}</div>}</div>)}
         </div>
-        <div className="card">
-          <b style={{ fontSize: 15 }}>Ask for help</b>
-          <span className="small muted">Your message goes to {admin?.name} ({admin?.title}).</span>
-          <textarea className="input" rows={5} value={msg} onChange={e => setMsg(e.target.value)} placeholder="What do you need help with?" />
-          <button className="btn btn-primary" disabled={!msg.trim()} onClick={() => { setMsg(''); toast(`Sent to ${admin?.name}`); }}><IconSend size={16} />Send</button>
-          <span className="hstack small t2" style={{ gap: 8 }}><IconPhone size={15} />Or call the office on {st.settings.company.phone}</span>
+      ) : (
+        <div className="vstack" style={{ gap: 22 }}>
+          {VIDEOS.map(([g, list]) => (
+            <div key={g} className="vstack" style={{ gap: 10 }}>
+              <b style={{ fontSize: 13, letterSpacing: '.6px', textTransform: 'uppercase', color: 'var(--muted)' }}>{g}</b>
+              <div className="sr-grid">{list.map(v => <button key={v[0]} className="card" style={{ flexDirection: 'row', gap: 12, padding: 14, textAlign: 'left', cursor: 'pointer', alignItems: 'center' }} onClick={() => setVideo(v)}><span className="tile" style={{ width: 44, height: 44, borderRadius: 22, background: 'var(--deep)', color: '#fff', flex: '0 0 44px' }}><IconPlayerPlay size={18} /></span><b className="small">{v[0]}</b></button>)}</div>
+            </div>
+          ))}
         </div>
-      </div>
-      {guide && <Modal title={guide[0]} sub={guide[1]} onClose={() => setGuide(null)} width={540} footer={<button className="btn btn-primary" onClick={() => setGuide(null)}>Got it</button>}>{guide[2].map((s, i) => <div key={i} className="hstack" style={{ gap: 12, alignItems: 'flex-start' }}><span className="tile" style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--primary)', color: 'var(--deep)', fontWeight: 700, flex: '0 0 28px' }}>{i + 1}</span><span style={{ paddingTop: 4 }}>{s}</span></div>)}</Modal>}
+      )}
+      {video && <Modal title={video[0]} sub="How to video" onClose={() => setVideo(null)} width={640} footer={<button className="btn btn-primary" onClick={() => setVideo(null)}>Close</button>}>
+        <div style={{ height: 260, borderRadius: 12, background: 'var(--deep)', display: 'grid', placeItems: 'center', color: '#fff' }}><span className="vstack" style={{ alignItems: 'center', gap: 8 }}><IconPlayerPlay size={42} /><span className="small">Video · {video[0]}</span></span></div>
+        {video[1].map((s, i) => <div key={i} className="hstack" style={{ gap: 12, alignItems: 'flex-start' }}><span className="tile" style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--primary)', color: 'var(--deep)', fontWeight: 700, flex: '0 0 26px' }}>{i + 1}</span><span style={{ paddingTop: 3 }}>{s}</span></div>)}
+      </Modal>}
     </>
   );
 }
@@ -144,12 +172,12 @@ export function Help() {
 export function Settings() {
   const st = useStore();
   const [tab, setTab] = useState('company');
-  if (!st.isAdmin) return <Navigate to="/" replace />;
+  if (!st.isAdmin) return <Navigate to="/customers" replace />;
   return (
     <>
-      <PageHead title="Settings" crumbs={[{ label: 'Home', to: '/' }, { label: 'Settings' }]} />
+      <PageHead title="Settings" />
       <span className="t2" style={{ marginTop: -10 }}>Only admins see this page. Changes apply to everyone straight away.</span>
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'company', label: 'Company and quote' }, { id: 'team', label: 'Team', n: st.users.length }, { id: 'products', label: 'Products and suppliers' }, { id: 'prices', label: 'Prices and markup' }, { id: 'jobs', label: 'Job types', n: st.settings.jobTypes.length }, { id: 'extras', label: 'Extras shop', n: st.settings.parts.length }, { id: 'terms', label: 'Payment terms' }, { id: 'docs', label: 'Documents', n: st.settings.docs.length }]} />
+      <Tabs value={tab} onChange={setTab} items={[{ id: 'company', label: 'Company' }, { id: 'team', label: 'Team members', n: st.users.length }, { id: 'products', label: 'Products & manufacturers' }, { id: 'prices', label: 'Pricing & markup' }, { id: 'jobs', label: 'Job types', n: st.settings.jobTypes.length }, { id: 'extras', label: 'Parts Shop', n: st.settings.parts.length }, { id: 'terms', label: 'Payment terms' }, { id: 'docs', label: 'Document Store', n: st.settings.docs.length }]} />
       {tab === 'company' && <CompanyTab />}
       {tab === 'team' && <TeamTab />}
       {tab === 'products' && <ProductsTab />}
@@ -195,7 +223,7 @@ function TeamTab() {
     <>
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Switch on={st.settings.segmentation} onChange={v => { st.set('settings', x => ({ ...x, segmentation: v })); toast(v ? 'Salespeople now only see their own customers' : 'Everyone can now see every customer'); }} /><div className="vstack" style={{ gap: 2 }}><b>Salespeople only see their own customers and quotes</b><span className="small muted">Managers and admins always see everything.</span></div></div>
       <div className="card flush">
-        <div className="toolbar"><b>People who use the Quote Builder</b><button className="btn btn-primary btn-sm ml-auto" onClick={() => setEdit('new')}><IconPlus size={15} />Add a person</button></div>
+        <div className="toolbar"><b>People who use the Quote Builder</b><button className="btn btn-primary btn-sm ml-auto" onClick={() => setEdit('new')}><IconPlus size={15} />Add team member</button></div>
         <table className="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Most discount</th><th>Active</th><th></th></tr></thead><tbody>
           {st.users.map(u => <tr key={u.id}><td><div className="hstack" style={{ gap: 10 }}><Avatar i={u.initials} size={32} /><div className="vstack" style={{ gap: 1 }}><b>{u.name}</b><span className="tiny muted">{u.title}</span></div></div></td><td className="t2">{u.email}</td><td><Tag tone={u.role === 'Admin' ? 'solid-info' : u.role === 'Manager' ? 'jade' : 'grey'}>{u.role}</Tag></td><td>{u.maxDiscount}%</td>
             <td><Switch on={u.active} onChange={v => { if (!v && (u.id === st.me || (u.role === 'Admin' && admins < 2))) return toast(u.id === st.me ? "You can't switch yourself off" : 'There must always be one admin'); st.set('users', us => us.map(x => (x.id === u.id ? { ...x, active: v } : x))); toast(v ? `${u.name} can sign in` : `${u.name} can no longer sign in`); }} /></td>
@@ -246,7 +274,7 @@ function ProductsTab() {
             <td>{s.connected ? <Tag tone="ok">Connected</Tag> : <button className="btn btn-dark btn-xs" onClick={() => { setSup(s.name, { connected: true }); toast(`${s.name} accepted the invite · their products are ready`); }}>Ask to connect</button>}</td></tr>)}
         </tbody></table>
       </div>
-      {RANGES.filter(r => r !== 'Extras').map(r => (
+      {RANGES.map(r => (
         <div key={r} className="card flush">
           <div className="toolbar"><b>{r}</b><span className="hstack small ml-auto" style={{ gap: 8 }}><Switch on={st.settings.rangeOn[r]} onChange={v => st.set('settings', x => ({ ...x, rangeOn: { ...x.rangeOn, [r]: v } }))} />Show this range</span></div>
           <table className="tbl"><tbody>
@@ -274,7 +302,7 @@ function PricesTab() {
         <span className="small muted">Selling price = supplier cost + fitting, plus the markup. Changes apply to draft quotes straight away. Finished quotes keep their prices.</span>
         <Field label="Usual markup"><NumberInput value={s.markup} max={300} onChange={v => set({ markup: v })} suffix="%" width={140} /></Field>
         <span className="small b t2">A different markup for a range (leave empty to use the usual one)</span>
-        <div className="grid-2">{RANGES.filter(r => r !== 'Extras').map(r => <div key={r} className="hstack" style={{ gap: 8 }}><span className="small" style={{ width: 130 }}>{r}</span><input className="input" style={{ width: 100 }} type="number" placeholder={`${s.markup}`} value={s.rangeMarkup[r] ?? ''} onChange={e => set({ rangeMarkup: { ...s.rangeMarkup, [r]: e.target.value === '' ? undefined : +e.target.value } })} /><span className="small muted">%</span></div>)}</div>
+        <div className="grid-2">{RANGES.map(r => <div key={r} className="hstack" style={{ gap: 8 }}><span className="small" style={{ width: 130 }}>{r}</span><input className="input" style={{ width: 100 }} type="number" placeholder={`${s.markup}`} value={s.rangeMarkup[r] ?? ''} onChange={e => set({ rangeMarkup: { ...s.rangeMarkup, [r]: e.target.value === '' ? undefined : +e.target.value } })} /><span className="small muted">%</span></div>)}</div>
         <div className="grid-2"><Field label="Round selling prices up to"><Seg value={String(s.roundTo)} onChange={v => set({ roundTo: +v })} items={[{ id: '1', label: '£1' }, { id: '5', label: '£5' }, { id: '10', label: '£10' }]} /></Field><Field label="VAT on new quotes"><NumberInput value={s.vatPct} max={30} onChange={v => set({ vatPct: v })} suffix="%" width={120} /></Field></div>
       </div>
       <div className="card"><b>Example</b><span className="small muted">A 1200 × 1200 white casement with one opener, taken out and replaced.</span>
@@ -305,7 +333,7 @@ function ExtrasTab() {
   const upd = (id: string, p: Partial<Part>) => st.set('settings', x => ({ ...x, parts: x.parts.map(j => (j.id === id ? { ...j, ...p } : j)) }));
   return (
     <div className="card flush">
-      <div className="toolbar"><b>Extras shop</b><span className="small muted">Things that are not a window or door, like scaffolding or waste.</span><button className="btn btn-primary btn-sm ml-auto" onClick={() => st.set('settings', x => ({ ...x, parts: [...x.parts, { id: uid('p'), group: 'Services', name: 'New extra', unit: 'Each', price: 0, cost: 0 }] }))}><IconPlus size={15} />Add an extra</button></div>
+      <div className="toolbar"><b>Parts Shop</b><span className="small muted">Things that are not a window or door, like scaffolding or waste.</span><button className="btn btn-primary btn-sm ml-auto" onClick={() => st.set('settings', x => ({ ...x, parts: [...x.parts, { id: uid('p'), group: 'Services', name: 'New extra', unit: 'Each', price: 0, cost: 0 }] }))}><IconPlus size={15} />Add an extra</button></div>
       <table className="tbl"><thead><tr><th>Group</th><th>Name</th><th>Priced</th><th>Cost</th><th>Selling price</th><th></th></tr></thead><tbody>
         {st.settings.parts.map(p => <tr key={p.id}><td><input className="input" style={{ height: 34, width: 140 }} value={p.group} onChange={e => upd(p.id, { group: e.target.value })} /></td><td><input className="input" style={{ height: 34 }} value={p.name} onChange={e => upd(p.id, { name: e.target.value })} /></td><td><select className="input" style={{ height: 34 }} value={p.unit} onChange={e => upd(p.id, { unit: e.target.value })}>{['Each', 'Per job', 'Per day', 'Per opening', 'Per pane', 'Per metre'].map(u => <option key={u}>{u}</option>)}</select></td><td><NumberInput value={p.cost} onChange={v => upd(p.id, { cost: v })} prefix="£" width={100} /></td><td><NumberInput value={p.price} onChange={v => upd(p.id, { price: v })} prefix="£" width={100} /></td><td><button className="icon-btn" style={{ color: 'var(--err)' }} onClick={() => setDel(p)}><IconTrash size={15} /></button></td></tr>)}
       </tbody></table>
@@ -338,7 +366,7 @@ function DocsTab() {
   const [del, setDel] = useState<string | null>(null);
   return (
     <div className="card flush">
-      <div className="toolbar"><b>Document store</b><span className="small muted">PDFs that can go with quotes. Up to 3 per quote.</span><label className="btn btn-primary btn-sm ml-auto" style={{ cursor: 'pointer' }}><IconUpload size={15} />Upload a PDF<input type="file" accept="application/pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (!f) return; st.set('settings', x => ({ ...x, docs: [...x.docs, { id: uid('d'), name: f.name, size: `${Math.max(1, Math.round(f.size / 1024))} KB`, added: '16 Oct', attach: false }] })); toast(`${f.name} added`); }} /></label></div>
+      <div className="toolbar"><b>Document Store</b><span className="small muted">PDFs that can go with quotes. Up to 3 per quote.</span><label className="btn btn-primary btn-sm ml-auto" style={{ cursor: 'pointer' }}><IconUpload size={15} />Upload a PDF<input type="file" accept="application/pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (!f) return; st.set('settings', x => ({ ...x, docs: [...x.docs, { id: uid('d'), name: f.name, size: `${Math.max(1, Math.round(f.size / 1024))} KB`, added: '16 Oct', attach: false }] })); toast(`${f.name} added`); }} /></label></div>
       <table className="tbl"><thead><tr><th>Document</th><th>Size</th><th>Added</th><th>Goes with every new quote</th><th></th></tr></thead><tbody>
         {st.settings.docs.map(d => <tr key={d.id}><td><span className="hstack" style={{ gap: 8 }}><IconFileText size={16} /><b>{d.name}</b></span></td><td className="t2">{d.size}</td><td className="t2">{d.added}</td><td><Switch on={d.attach} onChange={v => { if (v && st.settings.docs.filter(x => x.attach).length >= 3) return toast('Up to 3 documents can go with a quote'); st.set('settings', x => ({ ...x, docs: x.docs.map(y => (y.id === d.id ? { ...y, attach: v } : y)) })); }} /></td><td><button className="icon-btn" style={{ color: 'var(--err)' }} onClick={() => setDel(d.id)}><IconTrash size={15} /></button></td></tr>)}
       </tbody></table>
@@ -346,4 +374,4 @@ function DocsTab() {
     </div>
   );
 }
-export { IconUser, IconLock, IconHelpCircle, IconBuilding, IconUsers, IconBox, IconCurrencyPound, IconTool, IconReceipt, IconCheck, Check };
+export { IconUser, IconLock, IconHelpCircle, IconBuilding, IconUsers, IconPlayerPlay, IconBox, IconCurrencyPound, IconTool, IconReceipt, IconCheck, Check };

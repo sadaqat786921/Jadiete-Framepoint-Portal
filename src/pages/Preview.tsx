@@ -79,15 +79,15 @@ function Sheet({ q, page, of, children, preview, title }: { q: QB; page: number;
   const st = useStore();
   return (
     <div className="sheet">
-      {preview && <div className="sheet-band">Preview · not the customer's copy · do not send</div>}
+      {preview && <div className="sheet-band">This is not the customer's quote · Do not send</div>}
       <div className="sheet-head">
         <div className="hstack" style={{ gap: 10 }}><img src="images/mark.svg" alt="" style={{ height: 34 }} /><div className="vstack" style={{ gap: 0 }}><b style={{ fontSize: 17 }}>Jadeite</b><span className="tiny muted">Glazing</span></div></div>
         <b style={{ fontSize: 15, color: 'var(--primary-dark)', margin: '0 auto' }}>{title}</b>
-        <div className="sheet-meta">{[['Quote', qRef(q)], ['Date', q.edited.split(',')[0]], ['Items', String(q.lines.length)], ['Page', `${page} of ${of}`]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+        <div className="sheet-meta">{[['Reference', qRef(q)], ['Date', q.edited.split(',')[0]], ['Total items', String(q.lines.length)], ['Page', `${page} of ${of}`]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
       </div>
       <div className="sheet-body">{children}</div>
-      <div className="sheet-foot"><span><b>{st.settings.company.name}</b> · {st.settings.company.address} · {st.settings.company.phone} · VAT {st.settings.company.vatNo}</span><span>{st.settings.company.footer}</span></div>
-      {preview && <div className="watermark">PREVIEW</div>}
+      <div className="sheet-foot"><span><b>{st.settings.company.name}</b> · {st.settings.company.address} · {st.settings.company.phone} · VAT {st.settings.company.vatNo}</span><span>{st.settings.company.footer} · Produced using Jadeite Quote Builder</span></div>
+      {preview && <div className="watermark">PREVIEW — NOT FOR CUSTOMER</div>}
     </div>
   );
 }
@@ -96,11 +96,11 @@ export function specRows(it: Item, st: Store): [string, string][] {
   const rects = paneRects(it);
   const ops = [...WINDOW_OPENERS, ...DOOR_OPENERS];
   return [
-    ['Frame', `${it.frame}, ${it.joint.toLowerCase()} corners`], ['Sash', it.sash], ['Bead', it.bead], ['Cill', it.cill],
-    ['Colour', `${it.finish.frame.out} outside · ${it.finish.frame.in} inside`],
+    ['Frame', `${it.frame} Chamfered`], ['Sash', it.sash], ['Mullion', it.mullion], ['Bead', it.bead], ['Cill', it.cill === 'None' ? 'None' : it.cill], ['Frame joint type', it.joint], ['Sash joint type', 'Welded'],
+    ['Colour', it.finish.frame.out === it.finish.frame.in ? it.finish.frame.out : `${it.finish.frame.out} & ${it.finish.frame.in}`],
     ['Openers', rects.map(r => `${r.letter} ${r.p.opener === 'fixed' ? 'fixed' : r.p.opener === 'leaf' ? 'leaf' : (ops.find(o => o.id === r.p.opener)?.label || '').toLowerCase()}`).join(' · ')],
-    ['Glass', [...new Set(rects.map(r => `${r.p.unit}, ${it.spacer.toLowerCase()} spacer, ${r.p.texture.toLowerCase()}`))].join(' · ')],
-    ['Bars', [...new Set(rects.map(r => (r.p.bars === 'none' ? 'none' : `${r.p.barStyle} ${r.p.barGrid[0]}×${r.p.barGrid[1]}`)))].join(' · ')],
+    ['Glass', [...new Set(rects.map(r => (r.p.unit === 'Panel' ? 'Panel' : `${r.p.unit} - ${it.spacer} - ${r.p.texture}`)))].join(' · ')],
+    ['Glazing', [...new Set(rects.map(r => (r.p.bars === 'none' ? 'None' : `${r.p.bars[0].toUpperCase()}${r.p.bars.slice(1)} · ${r.p.barStyle}`)))].join(' · ')],
     [isDoorKind(p.kind) ? 'Door handle' : 'Window handle', it.handle], ...(isDoorKind(p.kind) ? [['Hinges', it.hinge] as [string, string]] : []),
     ...(it.letterbox !== 'None' ? [['Letterbox', it.letterbox] as [string, string]] : []), ...(it.vent !== 'None' ? [['Vents', it.vent] as [string, string]] : []),
     ...(it.extras.length || it.custom.some(c => c.onDocs) ? [['Extras', [...it.extras.map(e => EXTRAS.find(x => x.id === e)?.name), ...it.custom.filter(c => c.onDocs).map(c => c.name)].join(', ')] as [string, string]] : []),
@@ -119,7 +119,7 @@ export function QuoteSheets({ q, doc }: { q: QB; doc: 'quote' | 'survey' | 'cont
   for (let i = 0; i < q.lines.length; i += 7) chunks.push(q.lines.slice(i, i + 7));
   const makeovers = doc === 'quote' ? q.makeovers.filter(m => m.onQuote && m.placed.length) : [];
   const cover = doc === 'quote' && st.settings.company.coverPage;
-  const title = doc === 'quote' ? 'Your quotation' : doc === 'survey' ? "Surveyor's report" : 'Contract';
+  const title = doc === 'quote' ? 'Quotation' : doc === 'survey' ? 'Surveyor Report' : 'Contract';
   const pages: React.ReactNode[] = [];
   if (cover) pages.push(
     <div className="vstack" style={{ gap: 18, height: '100%' }}>
@@ -132,12 +132,12 @@ export function QuoteSheets({ q, doc }: { q: QB; doc: 'quote' | 'survey' | 'cont
   if (doc !== 'survey') chunks.forEach((ch, ci) => pages.push(
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', gap: 18, height: '100%' }}>
       <div className="vstack" style={{ gap: 10 }}>
-        <b style={{ fontSize: 16 }}>{ci === 0 ? 'What we will do' : 'What we will do (continued)'}</b>
-        <table className="doc-tbl"><thead><tr><th></th><th>Item</th><th>Qty</th>{!q.totalOnly && <th style={{ textAlign: 'right' }}>Price inc VAT</th>}</tr></thead><tbody>
+        <b style={{ fontSize: 16 }}>{ci === 0 ? 'Project Summary' : 'Project Summary (continued)'}</b>
+        <table className="doc-tbl"><thead><tr><th></th><th>Item</th><th>Quantity</th>{!q.totalOnly && <th style={{ textAlign: 'right' }}>Each inc VAT</th>}{!q.totalOnly && <th style={{ textAlign: 'right' }}>Total inc VAT</th>}</tr></thead><tbody>
           {ch.map((l, i) => { const pr = linePrice(l, st.settings); return (
             <tr key={l.id}><td style={{ width: 70 }}><div style={{ width: 64, height: 54 }}>{l.type === 'design' ? <WindowDrawing item={l} /> : l.type === 'custom' && l.image ? <img src={l.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : null}</div></td>
               <td><b>{ci * 7 + i + 1}. {l.location}</b><div className="tiny muted">{lineName(l, st.settings)}{lineSize(l) ? ` · ${lineSize(l)}` : ''}</div><div className="tiny muted">{l.jobType}</div>{l.type !== 'design' && (l as any).note && <div className="tiny">{(l as any).note}</div>}</td>
-              <td>{l.qty}</td>{!q.totalOnly && <td style={{ textAlign: 'right' }}><b>{gbp(pr.sell * (1 + q.vatPct / 100))}</b></td>}</tr>); })}
+              <td>{l.qty}</td>{!q.totalOnly && <td style={{ textAlign: 'right' }}>{gbp((pr.sell / l.qty) * (1 + q.vatPct / 100))}</td>}{!q.totalOnly && <td style={{ textAlign: 'right' }}><b>{gbp(pr.sell * (1 + q.vatPct / 100))}</b></td>}</tr>); })}
         </tbody></table>
         {ci === chunks.length - 1 && q.notes && <div className="small" style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 8 }}><b>Notes</b><div className="t2" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{q.notes}</div></div>}
       </div>
@@ -147,23 +147,22 @@ export function QuoteSheets({ q, doc }: { q: QB; doc: 'quote' | 'survey' | 'cont
         <div className="vstack" style={{ gap: 2 }}><span className="tiny muted">Lead time</span><span className="small">{st.settings.company.leadTime}</span></div>
         <div className="vstack" style={{ gap: 2 }}><span className="tiny muted">Guarantee</span><span className="small">{st.settings.company.guarantee}</span></div>
         <div className="vstack" style={{ gap: 2 }}><span className="tiny muted">Payment terms</span><span className="tiny" style={{ lineHeight: 1.45 }}>{q.terms}</span></div>
-        <div className="vstack" style={{ gap: 4 }}><span className="tiny muted">When you pay</span>{t.stages.map((s, i) => <div key={i} className="between tiny"><span>{s.label} ({s.pct}%)</span><b>{gbp(s.amount)}</b></div>)}</div>
+        <div className="vstack" style={{ gap: 4 }}><span className="tiny muted">Payment schedule</span>{t.stages.map((s, i) => <div key={i} className="between tiny"><span>{s.label} ({s.pct}%)</span><b>{gbp(s.amount)}</b></div>)}</div>
         <div className="vstack" style={{ gap: 4, marginTop: 'auto', padding: 12, background: 'var(--tint)', borderRadius: 10 }}>
-          <div className="between tiny"><span>Before VAT</span><b>{gbp(t.nett)}</b></div>
-          <div className="between tiny"><span>VAT ({q.vatPct}%)</span><b>{gbp(t.vat)}</b></div>
+          
           {q.adjustShow && q.adjust !== 0 && <div className="between tiny"><span>Adjustment</span><b>{gbp(q.adjust)}</b></div>}
           {q.discountShow && q.discount > 0 && <div className="between tiny"><span>Discount ({q.discount}%)</span><b>−{gbp(t.disc)}</b></div>}
-          <div className="between" style={{ marginTop: 4 }}><b>Total</b><b style={{ fontSize: 18, color: 'var(--primary-dark)' }}>{gbp(t.final)}</b></div>
-          <span className="tiny muted">Including VAT{q.validUntil ? ` · valid until ${q.validUntil}` : ''}</span>
+          <div className="between" style={{ marginTop: 4 }}><b>Final price (inc VAT)</b><b style={{ fontSize: 18, color: 'var(--primary-dark)' }}>{gbp(t.final)}</b></div>
+          <div className="between tiny"><span>Of which VAT ({q.vatPct}%)</span><b>{gbp(Math.round(t.final - t.final / (1 + q.vatPct / 100)))}</b></div>{q.validUntil && <span className="tiny muted">Valid until {q.validUntil}</span>}
         </div>
       </div>
     </div>,
   ));
   designs.forEach((it, i) => pages.push(
     <div className="vstack" style={{ gap: 12, height: '100%' }}>
-      <div className="between"><b style={{ fontSize: 16 }}>{q.lines.indexOf(it) + 1}. {it.location} · {it.jobType}</b><span className="small">Quantity {it.qty}</span></div>
+      <div className="between"><b style={{ fontSize: 16 }}>Technical detail: {q.lines.indexOf(it) + 1} - {it.location} - {it.jobType}</b><span className="small">Quantity {it.qty}</span></div>
       <div className="grid-2" style={{ gap: 14 }}>
-        {(['out', 'in'] as const).map(v => <div key={v} className="vstack" style={{ gap: 6, alignItems: 'center' }}><span className="small b t2">{v === 'out' ? 'Seen from outside' : 'Seen from inside'}</span><div style={{ height: 330, width: '100%', background: '#f8faf9', borderRadius: 10 }}><WindowDrawing item={it} view={v} dims={doc !== 'contract'} /></div></div>)}
+        {(['out', 'in'] as const).map(v => <div key={v} className="vstack" style={{ gap: 6, alignItems: 'center' }}><span className="small b t2">{v === 'out' ? 'Viewed from outside' : 'Viewed from inside'}</span><div style={{ height: 330, width: '100%', background: '#f8faf9', borderRadius: 10 }}><WindowDrawing item={it} view={v} dims={doc !== 'contract'} /></div></div>)}
       </div>
       <b style={{ fontSize: 15 }}>{nameOf(st.settings, productById(it.productId))} · {it.w} × {it.h}mm</b>
       <div className="spec two">{specRows(it, st).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
@@ -204,7 +203,7 @@ export default function Preview() {
   const [lockWhat, setLockWhat] = useState<null | 'download' | 'print'>(null);
   const finish = params.get('finish') === '1';
   useEffect(() => { if (params.get('print') === '1') setTimeout(() => window.print(), 400); }, []);
-  if (!q) return <div style={{ padding: 40 }}>Quote not found. <Link className="link" to="/quotes">Back</Link></div>;
+  if (!q) return <div style={{ padding: 40 }}>Quote not found. <Link className="link" to="/customers">Back</Link></div>;
   const draft = q.status === 'Draft';
   const doLock = (what: string) => draft && st.setQuote(q.id, { status: 'Locked' }, `Quote finished (${what})`);
   const dl = () => (draft ? setLockWhat('download') : toast(`Downloading ${doc === 'quote' ? 'quote' : doc} ${qRef(q)}.pdf`));
@@ -214,16 +213,16 @@ export default function Preview() {
       <div className="d-top no-print">
         <button className="btn btn-grey btn-sm" onClick={() => nav(`/quotes/${q.id}`)}><IconArrowLeft size={16} />Back to quote</button>
         <div className="vstack" style={{ gap: 1, marginLeft: 6 }}><b style={{ fontSize: 15 }}>{qRef(q)} · {q.name}</b><span className="tiny muted">{custName(st.customers.find(c => c.id === q.customer))}</span></div>
-        <span style={{ margin: '0 auto' }}><Seg value={doc} onChange={v => setDoc(v as any)} items={[{ id: 'quote', label: 'Quote' }, { id: 'survey', label: "Surveyor's report" }, ...(q.status === 'Signed' || q.status === 'Ordered' ? [{ id: 'contract', label: 'Contract' }] : [])]} /></span>
-        <button className="btn btn-grey btn-sm" disabled={!q.lines.length} onClick={dl}><IconDownload size={15} />Download</button>
+        <span style={{ margin: '0 auto' }}><Seg value={doc} onChange={v => setDoc(v as any)} items={[{ id: 'quote', label: 'Customer Quote' }, { id: 'survey', label: 'Surveyor Report' }, { id: 'contract', label: 'Contract' }]} /></span>
+        <button className="btn btn-grey btn-sm" disabled={!q.lines.length} onClick={dl}><IconDownload size={15} />Download PDF</button>
         <button className="btn btn-grey btn-sm" disabled={!q.lines.length} onClick={pr}><IconPrinter size={15} />Print</button>
-        {doc === 'quote' && !q.archived && <><button className="btn btn-grey btn-sm" disabled={!q.lines.length} onClick={() => setLink(true)}><IconLink size={15} />Quote link</button><button className="btn btn-primary btn-sm" disabled={!q.lines.length} onClick={() => setEmail(true)}><IconMail size={15} />Email to the customer</button></>}
+        {doc === 'quote' && !q.archived && <><button className="btn btn-grey btn-sm" disabled={!q.lines.length} onClick={() => setLink(true)}><IconLink size={15} />Quote link</button><button className="btn btn-primary btn-sm" disabled={!q.lines.length} onClick={() => setEmail(true)}><IconMail size={15} />Email to customer</button></>}
       </div>
-      {draft && doc === 'quote' && <div className="alert info small no-print" style={{ margin: '12px auto 0', width: 794 }}><IconEye size={16} /><div>{finish ? <><b>Check it, then send it.</b> Emailing, making a link, downloading or printing finishes the quote. After that it can't be changed, only copied into a new version.</> : <>This is a preview. It does not finish or send the quote.</>}</div></div>}
+      {draft && doc === 'quote' && <div className="alert info small no-print" style={{ margin: '12px auto 0', width: 794 }}><IconEye size={16} /><div><>This is a preview. It won't lock or send the quote. Downloading, emailing or printing locks it.</></div></div>}
       <div className="sheets">{q.lines.length ? <QuoteSheets q={q} doc={doc} /> : <div className="sheet" style={{ display: 'grid', placeItems: 'center' }}>Add items to see the quote.</div>}</div>
       {email && <EmailModal q={q} onClose={() => setEmail(false)} />}
       {link && <LinkModal q={q} onClose={() => setLink(false)} />}
-      {lockWhat && <Confirm title="Finish the quote?" body="It can't be changed after this. To change it later, make a new version." cta={lockWhat === 'download' ? 'Finish and download' : 'Finish and print'} onClose={() => setLockWhat(null)} onYes={() => { doLock(lockWhat === 'download' ? 'downloaded' : 'printed'); if (lockWhat === 'download') toast(`Quote ${qRef(q)} finished · downloading the PDF`); else setTimeout(() => window.print(), 300); }} />}
+      {lockWhat && <Confirm title="Lock this quote?" body="The quote is locked and can't be changed after this. To change it later, copy the quote." cta={lockWhat === 'download' ? 'Download PDF' : 'Print'} onClose={() => setLockWhat(null)} onYes={() => { doLock(lockWhat === 'download' ? 'downloaded' : 'printed'); if (lockWhat === 'download') toast(`Quote ${qRef(q)} locked · downloading the PDF`); else setTimeout(() => window.print(), 300); }} />}
     </div>
   );
 }

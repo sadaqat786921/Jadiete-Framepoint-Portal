@@ -10,7 +10,7 @@ export const shade = (hex: string, amt: number) => {
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c).map(v => v.toString(16).padStart(2, '0')).join('')}`;
 };
 const handleHex = (name: string) => (/gold/i.test(name) ? '#c9a54a' : /black/i.test(name) ? '#222' : /graphite/i.test(name) ? '#4a4d52' : /chrome|satin/i.test(name) ? '#b9bec4' : /bronze/i.test(name) ? '#7a5a3a' : '#f4f4f2');
-const barHex = (style: string, frame: string) => (/black/i.test(style) ? '#26282a' : /rosewood/i.test(style) ? '#5a2a22' : /cream/i.test(style) ? '#efe6cc' : /antique/i.test(style) ? '#55585b' : /silver/i.test(style) ? '#9aa0a5' : /georgian|white/i.test(style) ? '#f4f5f4' : frame);
+const barHex = (style: string, frame: string) => (/black/i.test(style) ? '#26282a' : /cherry|mahogany/i.test(style) ? '#5c2a1d' : /irish oak/i.test(style) ? '#8b5a34' : /rosewood/i.test(style) ? '#5a2a22' : /cream/i.test(style) ? '#efe6cc' : /antique/i.test(style) ? '#55585b' : /silver/i.test(style) ? '#9aa0a5' : /georgian|white/i.test(style) ? '#f4f5f4' : frame);
 
 export type PaneRect = { ci: number; ri: number; x: number; y: number; w: number; h: number; p: Pane; letter: string };
 export function paneRects(it: Item): PaneRect[] {
@@ -57,7 +57,7 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
     const opens = p.opener !== 'fixed';
     const glass = opens ? { x: r.x + SW, y: r.y + SW, w: r.w - 2 * SW, h: r.h - 2 * SW } : { x: r.x + 14, y: r.y + 14, w: r.w - 28, h: r.h - 28 };
     const key = `${r.ci}-${r.ri}`;
-    const solid = p.unit === 'Solid panel';
+    const solid = p.unit === 'Panel';
     const lines: React.ReactNode[] = [];
     if (dims && opens && p.opener !== 'dummy' && p.opener !== 'leaf') {
       const dash = p.opener.startsWith('in-') ? '30 22' : undefined;
@@ -82,9 +82,9 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
     const bars: React.ReactNode[] = [];
     if (!solid && p.bars !== 'none') {
       const [nc, nr] = p.barGrid; const { x, y, w, h } = glass;
-      const bw = p.bars === 'astragal' ? 30 : p.bars === 'georgian' ? 18 : 7;
+      const bw = p.bars === 'astragal' ? 30 : p.bars === 'georgian' ? (/Wide/.test(p.barStyle) ? 28 : 18) : /Wide/.test(p.barStyle) ? 11 : 7;
       const col = p.bars === 'astragal' ? sc : barHex(p.barStyle, sc);
-      if (p.barStyle === 'Diamonds') {
+      if (p.bars === 'diamonds') {
         const step = Math.min(w, h) / 3;
         for (let d = -h; d < w + h; d += step) {
           bars.push(<line key={`a${d}`} x1={x + d} y1={y} x2={x + d + h} y2={y + h} stroke={col} strokeWidth={bw} />);

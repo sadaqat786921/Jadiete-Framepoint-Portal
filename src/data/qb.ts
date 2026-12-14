@@ -1,142 +1,210 @@
 // Quote builder: Jadeite's own design-and-price tool (replaces Framepoint).
 // The salesperson draws each window or door once, sets every part, and the price updates as they go.
 
-export type Range = 'PVCu' | 'Aluminium' | 'Timber' | 'Heritage timber' | 'Steel-look' | 'Extras';
-export const RANGES: Range[] = ['PVCu', 'Aluminium', 'Timber', 'Heritage timber', 'Steel-look', 'Extras'];
+export type Range = 'PVCu' | 'Aluminium' | 'Timber' | 'Bereco' | 'Roseview' | 'Timberlook' | 'Decorio';
+export const RANGES: Range[] = ['PVCu', 'Aluminium', 'Timber', 'Bereco', 'Roseview', 'Timberlook', 'Decorio'];
 export type Kind = 'window' | 'door' | 'bifold' | 'patio' | 'coupled';
 export type Product = { id: string; range: Range; name: string; kind: Kind; photo: 'window' | 'door' | 'bifold' | 'house' | 'orangery' | 'roof'; supplier: string; perM2: number; base: number; blurb: string };
 
-const P = (id: string, range: Range, name: string, kind: Kind, photo: Product['photo'], supplier: string, perM2: number, base: number, blurb: string): Product => ({ id, range, name, kind, photo, supplier, perM2, base, blurb });
+// Same ranges and product names as Framepoint, so the team finds everything where they expect it.
+const kindOf = (n: string): Kind => (/coupled|bay/i.test(n) ? 'coupled' : /bi-?fold/i.test(n) ? 'bifold' : /patio|sliding door|OS\d/i.test(n) ? 'patio' : /door|screen door/i.test(n) ? 'door' : 'window');
+const photoOf = (k: Kind, n: string): Product['photo'] => (k === 'door' ? (/french/i.test(n) ? 'bifold' : 'door') : k === 'bifold' || k === 'patio' ? 'bifold' : /sash/i.test(n) ? 'house' : /internal|screen/i.test(n) ? 'orangery' : 'window');
+const P = (id: string, range: Range, name: string, supplier: string, perM2: number, base: number, blurb = ''): Product => { const kind = kindOf(name); return { id, range, name, kind, photo: photoOf(kind, name), supplier, perM2: kind === 'window' || kind === 'coupled' ? perM2 : 0, base, blurb }; };
 export const PRODUCTS: Product[] = [
-  P('pv-cas', 'PVCu', 'Calibre casement window', 'window', 'window', 'Emplas', 360, 180, 'Our best-selling window. Chamfered or sculptured.'),
-  P('pv-flush', 'PVCu', 'Flush casement window', 'window', 'window', 'Emplas', 470, 220, 'Sash sits flush with the frame, like timber.'),
-  P('pv-tt', 'PVCu', 'Tilt and turn window', 'window', 'window', 'Emplas', 430, 240, 'Tilts in for air, turns in for cleaning.'),
-  P('pv-sash', 'PVCu', 'Vertical sliding sash', 'window', 'house', 'Emplas', 690, 320, 'Victorian look with modern seals.'),
-  P('pv-door', 'PVCu', 'Single entrance door', 'door', 'door', 'Emplas', 0, 1450, 'Panel or glazed, with multi-point lock.'),
-  P('pv-comp', 'PVCu', 'Composite front door', 'door', 'door', 'Door-Stop', 0, 1980, 'Solid core, 20 colours, chosen glass designs.'),
-  P('pv-french', 'PVCu', 'French doors', 'door', 'bifold', 'Emplas', 0, 2150, 'Two doors opening from the middle.'),
-  P('pv-patio', 'PVCu', 'Sliding patio door', 'patio', 'bifold', 'Emplas', 0, 2300, 'Two or three sliding panels.'),
-  P('pv-bay', 'PVCu', 'Bay or coupled windows', 'coupled', 'house', 'Emplas', 380, 260, 'Join frames side by side or round a bay.'),
-  P('al-cas', 'Aluminium', 'Slim aluminium casement', 'window', 'window', 'Origin', 820, 300, 'Very slim frames, powder coated.'),
-  P('al-bifold', 'Aluminium', 'Bi-fold doors', 'bifold', 'bifold', 'Origin', 0, 1250, 'Price per door leaf. 2 to 7 leaves.'),
-  P('al-patio', 'Aluminium', 'Aluminium sliding door', 'patio', 'bifold', 'Origin', 0, 3100, 'Large panes, slim interlock.'),
-  P('al-door', 'Aluminium', 'Aluminium entrance door', 'door', 'door', 'Origin', 0, 2650, 'Flush outside, 3-star cylinder.'),
-  P('ti-sash', 'Timber', 'Timber sash (cords and weights)', 'window', 'house', 'Bereco', 1150, 450, 'Traditional box sash for period homes.'),
-  P('ti-storm', 'Timber', 'Stormproof timber casement', 'window', 'window', 'Bereco', 880, 340, 'Engineered timber, factory painted.'),
-  P('ti-door', 'Timber', 'Bespoke timber front door', 'door', 'door', 'Bereco', 0, 2900, 'Made to your drawing.'),
-  P('he-sash', 'Heritage timber', 'Heritage flush sash window', 'window', 'house', 'Timberlook', 760, 380, 'Timber look in PVCu, run-through sash horns.'),
-  P('he-cas', 'Heritage timber', 'Heritage flush casement', 'window', 'window', 'Timberlook', 640, 300, 'Timber look in PVCu, welded or mechanical joints.'),
-  P('st-win', 'Steel-look', 'Steel-look heritage window', 'window', 'window', 'Decorio', 1250, 420, 'Crittall style with slim bars.'),
-  P('st-screen', 'Steel-look', 'Steel-look internal screen', 'window', 'orangery', 'Decorio', 980, 380, 'Glazed room divider.'),
-  P('st-french', 'Steel-look', 'Steel-look French doors', 'door', 'bifold', 'Decorio', 0, 4200, 'Heritage doors with matching bars.'),
+  P('pv-bay', 'PVCu', 'PVC Coupled Item', 'Emplas', 380, 260),
+  P('pv-patio', 'PVCu', 'Rehau Agila Patio Door', 'Emplas', 0, 2300),
+  P('pv-cas', 'PVCu', 'Rehau Calibre Casement', 'Emplas', 360, 180),
+  P('pv-french', 'PVCu', 'Rehau Calibre French Door', 'Emplas', 0, 2150),
+  P('pv-door', 'PVCu', 'Rehau Calibre Single Door', 'Emplas', 0, 1450),
+  P('pv-tt', 'PVCu', 'Rehau Calibre Tilt Turn', 'Emplas', 430, 240),
+  P('pv-ed-fr', 'PVCu', 'Rehau Edge French Door', 'Emplas', 0, 2250),
+  P('pv-ed-sd', 'PVCu', 'Rehau Edge Single Door', 'Emplas', 0, 1520),
+  P('pv-ed-tt', 'PVCu', 'Rehau Edge Tilt Turn', 'Emplas', 450, 250),
+  P('pv-comp', 'PVCu', 'Palladio Composite Door', 'Door-Stop', 0, 1980),
+  P('pv-flush', 'PVCu', 'Rehau Rio Flush Casement', 'Emplas', 470, 220),
+  P('pv-flush-m', 'PVCu', 'Rehau Rio Flush Casement (Mechanical)', 'Emplas', 500, 240),
+  P('pv-rio-sd', 'PVCu', 'Rehau Rio Flush Single Door', 'Emplas', 0, 1620),
+  P('pv-rio-sdm', 'PVCu', 'Rehau Rio Flush Single Door (Mechanical)', 'Emplas', 0, 1690),
+  P('pv-rio-fr', 'PVCu', 'Rehau Rio French Door', 'Emplas', 0, 2380),
+  P('pv-compdoor', 'PVCu', 'Comp Door Composite Door', 'Door-Stop', 0, 1890),
+  P('pv-r2', 'PVCu', 'Residence R2 Flush Casement', 'Emplas', 520, 250),
+  P('pv-r7', 'PVCu', 'Residence R7 Flush Casement', 'Emplas', 560, 260),
+  P('he-cas', 'PVCu', 'Residence R9 Flush Casement', 'Emplas', 600, 280),
+  P('pv-res-fr', 'PVCu', 'Residence French Door', 'Emplas', 0, 2550),
+  P('pv-res-sd', 'PVCu', 'Residence Single Door (Mechanical)', 'Emplas', 0, 1780),
+  P('al-bifold', 'Aluminium', 'Aluminium Bifold Door', 'Origin', 0, 1250),
+  P('al-cas', 'Aluminium', 'Aluminium Casement', 'Origin', 820, 300),
+  P('al-door', 'Aluminium', 'ALUK 58BD Single Door', 'Origin', 0, 2650),
+  P('al-smarts-fr', 'Aluminium', 'Smarts Heritage French Door', 'Origin', 0, 3600),
+  P('al-patio', 'Aluminium', 'Aluminium Sliding Door', 'Origin', 0, 3100),
+  P('al-flush', 'Aluminium', 'Aluminium Flush Casement', 'Origin', 900, 330),
+  P('al-coupled', 'Aluminium', 'Aluminium Coupled Item', 'Origin', 840, 320),
+  P('al-french', 'Aluminium', 'Aluminium French Door', 'Origin', 0, 3300),
+  P('al-heritage', 'Aluminium', 'Aluminium Heritage Window', 'Origin', 980, 360),
+  P('al-ob49', 'Aluminium', 'Origin OB49 Bi-fold Door', 'Origin', 0, 1350),
+  P('al-ob36', 'Aluminium', 'Origin OB36 Bi-fold Door', 'Origin', 0, 1290),
+  P('al-ob72', 'Aluminium', 'Origin OB72 Bi-fold Door', 'Origin', 0, 1480),
+  P('al-ob72-fr', 'Aluminium', 'Origin OB72 French Door', 'Origin', 0, 3450),
+  P('al-ob72-sd', 'Aluminium', 'Origin OB72 Single Door', 'Origin', 0, 2550),
+  P('al-oi30-fr', 'Aluminium', 'Origin OI-30 French Door', 'Origin', 0, 3700),
+  P('al-oi30-sd', 'Aluminium', 'Origin OI-30 Single Door', 'Origin', 0, 2750),
+  P('al-os20', 'Aluminium', 'Origin OS20 Patio Door', 'Origin', 0, 2950),
+  P('al-os29', 'Aluminium', 'Origin OS29 Patio Door', 'Origin', 0, 3150),
+  P('al-os44', 'Aluminium', 'Origin OS44 Patio Door', 'Origin', 0, 3350),
+  P('al-os77', 'Aluminium', 'Origin OS77 Patio Door', 'Origin', 0, 3900),
+  P('al-ow70', 'Aluminium', 'Origin OW70 Casement', 'Origin', 860, 310),
+  P('al-ow80', 'Aluminium', 'Origin OW80 Casement', 'Origin', 940, 340),
+  P('ti-sash', 'Timber', 'Timber Sash Window - Cords & Weights', 'Bereco', 1150, 450),
+  P('ti-door', 'Timber', 'Bespoke Timber Front Door', 'Bereco', 0, 2900),
+  P('ti-flush', 'Timber', 'Timber Flush Casement', 'Bereco', 960, 360),
+  P('ti-storm', 'Timber', 'Stormproof Casement', 'Bereco', 880, 340),
+  P('ti-french', 'Timber', 'Timber French Doors', 'Bereco', 0, 3400),
+  P('ti-coupled', 'Timber', 'Timber Coupled Item', 'Bereco', 900, 350),
+  P('be-con-sb', 'Bereco', 'Contemporary Sliding Sash (Spiral Balance)', 'Bereco', 1050, 420),
+  P('be-con-cw', 'Bereco', 'Contemporary Sliding Sash (Cords & Weights)', 'Bereco', 1180, 460),
+  P('be-tra-sb', 'Bereco', 'Traditional Sliding Sash (Spiral Balance)', 'Bereco', 1090, 430),
+  P('be-tra-cw', 'Bereco', 'Traditional Sliding Sash (Cords & Weights)', 'Bereco', 1220, 470),
+  P('be-her-sb', 'Bereco', 'Heritage Sliding Sash (Spiral Balance)', 'Bereco', 1140, 440),
+  P('be-her-cw', 'Bereco', 'Heritage Sliding Sash (Cords & Weights)', 'Bereco', 1260, 480),
+  P('be-flush-door', 'Bereco', 'Flush Entrance Door', 'Bereco', 0, 3100),
+  P('be-lip-cas', 'Bereco', 'Lipped Casement', 'Bereco', 880, 340),
+  P('be-flush-cas', 'Bereco', 'Flush Casement', 'Bereco', 940, 360),
+  P('be-lip-fr', 'Bereco', 'Lipped French Door', 'Bereco', 0, 3300),
+  P('be-flush-fr', 'Bereco', 'Flush French Door', 'Bereco', 0, 3450),
+  P('be-coupled', 'Bereco', 'Bereco Coupled Item', 'Bereco', 900, 350),
+  P('ro-charisma', 'Roseview', 'Charisma Rose', 'Roseview', 820, 380),
+  P('ro-heritage', 'Roseview', 'Heritage Rose', 'Roseview', 900, 400),
+  P('ro-ultimate', 'Roseview', 'Ultimate Rose', 'Roseview', 980, 420),
+  P('he-sash', 'Timberlook', 'Timberlook Flush Sash Window', 'Timberlook', 760, 380),
+  P('tl-door', 'Timberlook', 'Timberlook Flush Single Door', 'Timberlook', 0, 2100),
+  P('tl-french', 'Timberlook', 'Timberlook Flush French Door', 'Timberlook', 0, 2900),
+  P('tl-bay', 'Timberlook', 'Timberlook Bay / Coupled Item', 'Timberlook', 700, 320),
+  P('st-win', 'Decorio', 'External Heritage Steel-look Window', 'Decorio', 1250, 420),
+  P('st-side', 'Decorio', 'External Heritage Steel-look Side Screen', 'Decorio', 1150, 400),
+  P('st-single', 'Decorio', 'External Heritage Steel-look Single Door', 'Decorio', 0, 3600),
+  P('st-french', 'Decorio', 'External Heritage Steel-look French Door', 'Decorio', 0, 4200),
+  P('st-bifold', 'Decorio', 'External Heritage Steel-look Bi-fold Door', 'Decorio', 0, 1700),
+  P('st-coupled', 'Decorio', 'External Heritage Steel-look Coupled Item', 'Decorio', 1200, 410),
+  P('st-screen', 'Decorio', 'Internal Steel-look Fixed Screen', 'Decorio', 980, 380),
+  P('st-in-single', 'Decorio', 'Internal Steel-look Single Door', 'Decorio', 0, 2400),
+  P('st-in-french', 'Decorio', 'Internal Steel-look French Door', 'Decorio', 0, 3100),
+  P('st-in-coupled', 'Decorio', 'Internal Steel-look Coupled Item', 'Decorio', 960, 370),
 ];
-export const productById = (id: string) => PRODUCTS.find(p => p.id === id) || PRODUCTS[0];
-export const SUPPLIERS = ['Emplas', 'Door-Stop', 'Origin', 'Bereco', 'Timberlook', 'Decorio'];
+export const productById = (id: string) => PRODUCTS.find(p => p.id === id) || PRODUCTS[2];
+export const SUPPLIERS = ['Emplas', 'Door-Stop', 'Origin', 'Bereco', 'Roseview', 'Timberlook', 'Decorio'];
 
-// Extras shop: things that are not a window or door.
+// Parts Shop: things that are not a window or door (same groups as Framepoint).
 export type Part = { id: string; group: string; name: string; unit: string; price: number; cost: number };
+export const PART_GROUPS = ['Access equipment', 'Building works', 'Compliance', 'Glass', 'Misc', 'Products', 'Fascias, soffits & guttering', 'Services', 'Trims & window boards', 'Waste disposal'];
 export const DEFAULT_PARTS: Part[] = [
-  { id: 'scaf-t', group: 'Access', name: 'Scaffold tower', unit: 'Per day', price: 120, cost: 75 },
-  { id: 'scaf', group: 'Access', name: 'Scaffolding', unit: 'Per job', price: 650, cost: 480 },
-  { id: 'bw-up', group: 'Building work', name: 'Brickwork build up', unit: 'Per opening', price: 180, cost: 110 },
-  { id: 'bw-cut', group: 'Building work', name: 'Brickwork cut out', unit: 'Per opening', price: 240, cost: 150 },
-  { id: 'lintel', group: 'Building work', name: 'Lintel', unit: 'Each', price: 160, cost: 85 },
-  { id: 'fensa', group: 'Certificates', name: 'FENSA registration', unit: 'Per job', price: 25, cost: 25 },
+  { id: 'scaf-t', group: 'Access equipment', name: 'Scaffold tower', unit: 'Each', price: 120, cost: 75 },
+  { id: 'scaf', group: 'Access equipment', name: 'Scaffolding', unit: 'Each', price: 650, cost: 480 },
+  { id: 'bw-up', group: 'Building works', name: 'Brickwork build up', unit: 'Each', price: 180, cost: 110 },
+  { id: 'bw-cut', group: 'Building works', name: 'Brickwork cut out', unit: 'Each', price: 240, cost: 150 },
+  { id: 'lintel', group: 'Building works', name: 'Lintel', unit: 'Each', price: 160, cost: 85 },
+  { id: 'fensa', group: 'Compliance', name: 'FENSA registration', unit: 'Each', price: 25, cost: 25 },
+  { id: 'kts', group: 'Compliance', name: 'Kent Trading Standards', unit: 'Each', price: 0, cost: 0 },
   { id: 'unit', group: 'Glass', name: 'Replacement sealed unit', unit: 'Each', price: 95, cost: 48 },
-  { id: 'blinds', group: 'Products', name: 'Integral blinds', unit: 'Per pane', price: 140, cost: 82 },
-  { id: 'baypole', group: 'Products', name: 'Load-bearing bay pole', unit: 'Each', price: 75, cost: 38 },
-  { id: 'board', group: 'Trims', name: 'Window board (white)', unit: 'Per metre', price: 28, cost: 12 },
-  { id: 'fascia', group: 'Roofline', name: 'Fascias, soffits and guttering', unit: 'Per metre', price: 85, cost: 46 },
+  { id: 'notes', group: 'Misc', name: 'Notes', unit: 'Each', price: 0, cost: 0 },
+  { id: 'blinds', group: 'Products', name: 'Integral blinds', unit: 'Each', price: 140, cost: 82 },
+  { id: 'baypole', group: 'Products', name: 'Load bearing bay pole', unit: 'Each', price: 75, cost: 38 },
+  { id: 'rooflight', group: 'Products', name: 'Rooflight', unit: 'Each', price: 980, cost: 640 },
+  { id: 'friction', group: 'Products', name: 'Friction hinge', unit: 'Each', price: 35, cost: 14 },
+  { id: 'winhandle', group: 'Products', name: 'Window handle', unit: 'Each', price: 22, cost: 8 },
+  { id: 'fascia', group: 'Fascias, soffits & guttering', name: 'Fascias, soffits & guttering', unit: 'Per metre', price: 85, cost: 46 },
   { id: 'repair', group: 'Services', name: 'Frame repair', unit: 'Each', price: 90, cost: 40 },
-  { id: 'waste', group: 'Services', name: 'Waste disposal', unit: 'Per job', price: 120, cost: 70 },
+  { id: 'board', group: 'Trims & window boards', name: 'MDF window board white', unit: 'Per metre', price: 28, cost: 12 },
+  { id: 'waste', group: 'Waste disposal', name: 'Waste disposal', unit: 'Each', price: 120, cost: 70 },
 ];
 
 export type JobType = { id: string; name: string; window: number; door: number; note: string };
 export const DEFAULT_JOB_TYPES: JobType[] = [
-  { id: 'jt1', name: 'Supply & fit · take out the old one', window: 140, door: 220, note: 'Old frame removed and taken away' },
-  { id: 'jt2', name: 'Supply & fit · new opening', window: 90, door: 160, note: 'Opening is ready, nothing to take out' },
-  { id: 'jt3', name: 'Supply & fit · sash box removal', window: 290, door: 290, note: 'Old timber sash box taken out' },
+  { id: 'jt1', name: 'Supply & Fit - Remove & replace', window: 140, door: 220, note: 'Old frame removed and taken away' },
+  { id: 'jt2', name: 'Supply & Fit - Into prepared opening', window: 90, door: 160, note: 'Opening is ready, nothing to take out' },
+  { id: 'jt3', name: 'Supply & Fit - Sash box removal', window: 290, door: 290, note: 'Old timber sash box taken out' },
   { id: 'jt4', name: 'Supply only', window: 0, door: 0, note: 'Delivered, not fitted' },
 ];
 export const JOB_TYPES = DEFAULT_JOB_TYPES.map(j => j.name);
 
-// ---------- options ----------
+// ---------- options (same names as Framepoint) ----------
 export type Opener = 'fixed' | 'left' | 'right' | 'top' | 'dummy' | 'in-left' | 'in-right' | 'out-left' | 'out-right' | 'leaf';
-export const WINDOW_OPENERS: { id: Opener; label: string }[] = [{ id: 'left', label: 'Left hung' }, { id: 'right', label: 'Right hung' }, { id: 'top', label: 'Top hung' }, { id: 'dummy', label: 'Dummy sash' }, { id: 'fixed', label: 'Fixed (no opener)' }];
-export const DOOR_OPENERS: { id: Opener; label: string }[] = [{ id: 'in-left', label: 'Left hung, opens in' }, { id: 'in-right', label: 'Right hung, opens in' }, { id: 'out-left', label: 'Left hung, opens out' }, { id: 'out-right', label: 'Right hung, opens out' }];
+export const WINDOW_OPENERS: { id: Opener; label: string }[] = [{ id: 'left', label: 'Left Hung' }, { id: 'right', label: 'Right Hung' }, { id: 'top', label: 'Top Hung' }, { id: 'dummy', label: 'Dummy' }];
+export const DOOR_OPENERS: { id: Opener; label: string }[] = [{ id: 'in-left', label: 'Left hung opens in' }, { id: 'in-right', label: 'Right hung opens in' }, { id: 'out-left', label: 'Left hung opens out' }, { id: 'out-right', label: 'Right hung opens out' }];
 
 export const FRAMES = ['Standard 55mm', 'Large 67mm'];
-export const SASHES = ['Standard chamfered', 'Sculptured'];
+export const SASHES = ['Standard'];
 export const MULLIONS = ['Standard', 'Intermediate', 'Large'];
-export const BEADS = ['Ogee', 'Chamfered'];
+export const BEADS = ['Ogee'];
 export const JOINTS = ['Welded', 'Mechanical'];
 export const CILLS = ['None', '85mm', '150mm', '180mm'];
 
 export type Colour = { name: string; hex: string; kind: 'White' | 'Foil' | 'Paint'; grain?: boolean };
-export const COLOURS: Colour[] = [
-  { name: 'Smooth white', hex: '#f7f8f8', kind: 'White' },
-  { name: 'White grain', hex: '#f1f1ec', kind: 'Foil', grain: true },
-  { name: 'Anthracite grey', hex: '#383e42', kind: 'Foil', grain: true },
-  { name: 'Agate grey', hex: '#b5b8b1', kind: 'Foil', grain: true },
-  { name: 'Basalt grey', hex: '#575d5e', kind: 'Foil' },
-  { name: 'Black brown', hex: '#2e2522', kind: 'Foil', grain: true },
-  { name: 'Black', hex: '#1b1c1e', kind: 'Foil', grain: true },
-  { name: 'Golden oak', hex: '#a9692f', kind: 'Foil', grain: true },
-  { name: 'Rosewood', hex: '#5a2a22', kind: 'Foil', grain: true },
-  { name: 'Irish oak', hex: '#8b5a34', kind: 'Foil', grain: true },
-  { name: 'Chartwell green', hex: '#a4b8a2', kind: 'Foil', grain: true },
-  { name: 'Cream', hex: '#efe6cc', kind: 'Foil', grain: true },
-  { name: 'Light grey', hex: '#d3d5d1', kind: 'Paint' },
-  { name: 'Pebble grey', hex: '#b6b3a8', kind: 'Paint' },
-  { name: 'Olive grey', hex: '#6d6b55', kind: 'Paint' },
-  { name: 'Blue grey', hex: '#5d6970', kind: 'Paint' },
-  { name: 'Clay brown', hex: '#7b5b45', kind: 'Paint' },
-  { name: 'Traffic black', hex: '#1e1e1e', kind: 'Paint' },
-  { name: 'Pure white', hex: '#f4f4ef', kind: 'Paint' },
-  { name: 'Print room yellow', hex: '#e0c27a', kind: 'Paint' },
+const FOILS: [string, string][] = [
+  ['Agate Grey Grain', '#b5b8b1'], ['Amaranth Oak', '#6e3b2a'], ['Anteak', '#7a4a2a'], ['Anthracite Grey Grained', '#383e42'], ['Anthracite Grey Smooth', '#3b4044'],
+  ['Balmoral Grain', '#d8d0bc'], ['Basalt Grey', '#575d5e'], ['Black Brown', '#2e2522'], ['Black Cherry', '#3d1f1c'], ['Black Grain', '#1b1c1e'], ['Black Ulti-Matt', '#202122'],
+  ['Blue Grain', '#22385c'], ['Chartwell Green', '#a4b8a2'], ['Cream Grain', '#efe6cc'], ['Dark Green', '#24412f'], ['Golden Oak', '#a9692f'], ['Irish Oak', '#8b5a34'],
+  ['Mahogany', '#5c2a1d'], ['Rosewood', '#5a2a22'], ['Slate Grey', '#5e6466'], ['Quartz Grey', '#6c6e6b'], ['Siena Rosso', '#7a2e27'], ['White Grain', '#f1f1ec'],
 ];
+const PAINTS: [string, string][] = [
+  ['Anthracite Grey', '#383e42'], ['Blue Grey', '#5d6970'], ['Clay Brown', '#7b5b45'], ['Cream Grain', '#efe6cc'], ['Light Grey', '#d3d5d1'], ['Ochre Brown', '#955f20'], ['Olive Grey', '#6d6b55'],
+  ['Pebble Grey', '#b6b3a8'], ['Print Room Yellow', '#e0c27a'], ['Pure White', '#f4f4ef'], ['Silver Grey', '#8f9695'], ['Traffic Black', '#1e1e1e'], ['Traffic White', '#f6f6f2'],
+];
+export const COLOURS: Colour[] = [
+  { name: 'Smooth White', hex: '#f7f8f8', kind: 'White' },
+  ...FOILS.map(([name, hex]) => ({ name, hex, kind: 'Foil' as const, grain: !/smooth|matt/i.test(name) })),
+  ...PAINTS.map(([name, hex]) => ({ name, hex, kind: 'Paint' as const })),
+];
+export const FOIL_NAMES = FOILS.map(f => f[0]);
+export const PAINT_NAMES = PAINTS.map(f => f[0]);
+export const PAINT_BASES = ['Smooth White - Smooth White', 'Woodgrain - Smooth White', 'Woodgrain - Woodgrain'];
 export const colourByName = (n: string) => COLOURS.find(c => c.name === n) || COLOURS[0];
 
-export const UNITS = ['Double glazed (annealed)', 'Double glazed (toughened)', 'Double glazed (laminated)', 'Triple glazed (annealed)', 'Triple glazed (toughened)', 'Solid panel'];
-export const TEXTURES = ['Clear', 'Arctic', 'Autumn', 'Chantilly', 'Contora', 'Cotswold', 'Digital', 'Everglade', 'Flemish', 'Mayflower', 'Minster', 'Oak', 'Pelerine', 'Stippolyte', 'Sycamore', 'Taffeta', 'Warwick', 'Satin', 'Reeded'];
-export const SPACERS = ['Warm edge black', 'Warm edge grey', 'Warm edge white', 'Swiss spacer black', 'Swiss spacer grey'];
-export const SOLAR = ['None', 'Solar control (neutral)', 'Solar control (blue)'];
-export const SELF_CLEAN = ['None', 'Self-cleaning outside'];
-export type BarType = 'none' | 'astragal' | 'georgian' | 'leaded';
-export const BAR_TYPES: { id: BarType; label: string }[] = [{ id: 'none', label: 'No bars' }, { id: 'astragal', label: 'Astragal bars' }, { id: 'georgian', label: 'Georgian bars' }, { id: 'leaded', label: 'Leaded lights' }];
+export const UNITS = ['DG Annealed', 'DG Laminated', 'DG Toughened', '4-20-4 Annealed', '4-20-4 Toughened', '6.4-16-6.4 Laminated'];
+export const MORE_UNITS = ['TG Annealed', 'TG Toughened', 'TG Laminated', '4-16-4 Annealed', '4-16-4 Toughened', '6-16-6 Toughened', '6.8-16-4 Acoustic Laminated'];
+export const PANEL = 'Panel';
+export const TEXTURES = ['Clear', 'Arctic', 'Autumn', 'Chantilly', 'Charcoal Sticks', 'Contora', 'Cotswold', 'Digital', 'Everglade', 'Flemish', 'Florielle', 'Mayflower', 'Minster', 'Oak', 'Pelerine', 'Stippolyte', 'Sycamore', 'Taffeta', 'Warwick', 'Satin', 'Opal acid etched', 'Canterbury', 'Reeded'];
+export const SPACERS = ['20mm Swiss Spacer Black', '20mm Swiss Spacer White', '20mm Swiss Spacer Grey', 'Warm Edge Black', 'Warm Edge White', 'Warm Edge Grey'];
+export const SOLAR = ['None', 'Solar Control Neutral', 'Solar Control Blue', 'Solar Control Grey'];
+export const SELF_CLEAN = ['None', 'Self Clean (outside pane)'];
+export type BarType = 'none' | 'astragal' | 'georgian' | 'leaded' | 'diamonds';
+export const BAR_TYPES: { id: BarType; label: string }[] = [{ id: 'astragal', label: 'Astragal' }, { id: 'georgian', label: 'Georgian' }, { id: 'leaded', label: 'Leaded' }, { id: 'diamonds', label: 'Diamonds' }];
+const GEO_COLS = ['White', 'White Grain', 'Black/White', 'Cream/White', 'Cherrywood', 'Irish Oak', 'Mahogany', 'Rosewood', 'Rosewood/White'];
 export const BAR_STYLES: Record<BarType, string[]> = {
   none: [],
-  astragal: ['Standard chamfered', 'Ovolo', 'Back-to-back spacer bar'],
-  georgian: ['Slim white', 'Slim white grain', 'Wide white', 'Slim black / white', 'Slim rosewood', 'Wide cream / white'],
-  leaded: ['Antique lead · soldered', 'Silver lead · soldered', 'Antique lead · overlay', 'Diamonds'],
+  astragal: ['Standard chamfered', 'Chamfered dummy transom'],
+  georgian: [...GEO_COLS.map(c => `Slim ${c}`), ...GEO_COLS.map(c => `Wide ${c}`)],
+  leaded: ['Slim Antique soldered lead', 'Standard Antique soldered lead', 'Wide Antique soldered lead', 'Slim Silver soldered lead', 'Standard Silver soldered lead', 'Wide Silver soldered lead'],
+  diamonds: ['Slim Antique lead diamonds', 'Standard Antique lead diamonds', 'Slim Silver lead diamonds', 'Standard Silver lead diamonds'],
 };
 
-export const WIN_HANDLES = ['Connoisseur white', 'Connoisseur chrome', 'Connoisseur gold', 'Connoisseur black', 'Connoisseur graphite', 'Connoisseur satin', 'Inline white', 'Inline black', 'Inline chrome'];
-export const DOOR_HANDLES = ['Lever-lever chrome', 'Lever-lever satin', 'Lever-lever gold', 'Lever-lever black', 'Lever-pad chrome', 'Lever-pad black', 'No handle'];
-export const HINGES = ['Flag hinge white', 'Flag hinge chrome', 'Flag hinge gold', 'Flag hinge black', 'Pro Secure satin chrome'];
-export const LETTERBOXES = ['None', 'Letterbox chrome', 'Letterbox black', 'Letterbox gold'];
-export const KNOCKERS = ['None', 'Knocker chrome', 'Knocker black', 'Knocker gold'];
-export const VENTS = ['None', 'Trickle vent (frame)', 'Trickle vent (glass)'];
-export const STAYS = ['None', 'Peg stay white', 'Peg stay chrome'];
+const FIN = ['Antique Black', 'Black Grain', 'Bronze', 'Chrome', 'Gold', 'Graphite', 'Satin', 'White'];
+export const WIN_HANDLES = [...FIN.map(f => `Connoisseur ${f}`), ...FIN.map(f => `Inline Connoisseur ${f}`)];
+export const DOOR_HANDLE_TYPES = ['Lever-Lever', 'Lever-Pad'];
+export const DOOR_HANDLES = ['Balmoral inline L/L Gold', 'Balmoral inline L/L White', 'Balmoral inline L/L Black', 'Balmoral inline L/L Graphite', 'Balmoral inline L/L Hardex Bronze', 'Balmoral inline L/L Antique Black', 'Balmoral inline L/L Chrome', 'Balmoral inline L/L Satin', 'No handle'];
+export const HINGES = ['Flag hinge Black', 'Flag hinge Brown', 'Flag hinge Chrome', 'Flag hinge Gold', 'Flag hinge Smokey chrome', 'Flag hinge White', 'Pro Secure Satin Chrome'];
+export const LETTERBOXES = ['None', 'Letter box Chrome', 'Letter box Black', 'Letter box Gold', 'Letter box Satin'];
+export const KNOCKERS = ['None', 'Knocker Chrome', 'Knocker Black', 'Knocker Gold', 'Knocker Satin'];
+export const VENTS = ['None', 'Trickle vent 2500mm² White', 'Trickle vent 4000mm² White', 'Trickle vent 4000mm² Black', 'Glazed-in vent'];
+export const STAYS = ['None', 'Peg stay White', 'Peg stay Chrome', 'Peg stay Gold', 'Peg stay Black'];
 export type Extra = { id: string; name: string; price: number; door?: boolean; window?: boolean };
 export const EXTRAS: Extra[] = [
-  { id: 'energy', name: 'Energy rating A+', price: 35, window: true, door: true },
-  { id: 'curved', name: 'Curved plates', price: 25, window: true },
-  { id: 'butt', name: 'Dummy butt hinges', price: 18, window: true, door: true },
-  { id: 'hingesec', name: 'Hinge security', price: 12, window: true, door: true },
-  { id: 'locksec', name: 'Lock security', price: 22, window: true },
-  { id: 'peg', name: 'Locking peg', price: 9, window: true },
-  { id: 'qlon', name: 'Q-Lon seal', price: 16, window: true, door: true },
+  { id: 'energy', name: 'Energy Rating', price: 35, window: true, door: true },
+  { id: 'ramp', name: 'Threshold Ramp', price: 65, door: true },
+  { id: 'lowthr', name: 'Low Threshold', price: 95, door: true },
+  { id: 'cyl3', name: 'Cylinder 3 Star', price: 45, door: true },
+  { id: 'cylka', name: 'Cylinder Keyed Alike', price: 15, door: true },
+  { id: 'thumb', name: 'Cylinder Thumb Turn', price: 25, door: true },
+  { id: 'knob', name: 'Door Knob', price: 40, door: true },
+  { id: 'curved', name: 'Curved Plates', price: 25, window: true },
+  { id: 'butt', name: 'Dummy Butt Hinge', price: 18, window: true, door: true },
+  { id: 'hingesec', name: 'Hinge Security', price: 12, window: true, door: true },
+  { id: 'locksec', name: 'Lock Security', price: 22, window: true },
+  { id: 'peg', name: 'Locking Peg', price: 9, window: true },
+  { id: 'qlon', name: 'Q-Lon Seal', price: 16, window: true, door: true },
   { id: 'restrictor', name: 'Restrictor', price: 14, window: true, door: true },
-  { id: 'shaped', name: 'Shaped item', price: 180, window: true, door: true },
-  { id: 'floatmull', name: 'Floating mullion', price: 30, window: true },
-  { id: 'drain', name: 'Hidden drainage', price: 15, window: true, door: true },
-  { id: 'lowthr', name: 'Low threshold', price: 95, door: true },
-  { id: 'ramp', name: 'Threshold ramp', price: 65, door: true },
-  { id: 'cyl3', name: 'Cylinder 3-star anti-snap', price: 45, door: true },
-  { id: 'cylka', name: 'Cylinders keyed alike', price: 15, door: true },
-  { id: 'thumb', name: 'Thumb-turn cylinder', price: 25, door: true },
-  { id: 'knob', name: 'Door knob', price: 40, door: true },
+  { id: 'shaped', name: 'Shaped Item', price: 180, window: true, door: true },
+  { id: 'floatmull', name: 'Window Floating Mullion', price: 30, window: true },
+  { id: 'drain', name: 'Alternative Drainage', price: 15, window: true, door: true },
 ];
 
 // ---------- item ----------
@@ -169,7 +237,7 @@ export function newItem(productId: string, location: string, jobType: string): I
     id: uid('it'), type: 'design', productId, location, jobType, qty: 1, drawn: false, edited: 'Just now',
     w: 0, h: 0, cols: [],
     frame: FRAMES[0], sash: SASHES[0], mullion: MULLIONS[0], bead: BEADS[0], joint: JOINTS[0], cill: door ? 'None' : '150mm', sameAllSides: true,
-    finish: { frame: { out: 'Smooth white', in: 'Smooth white' }, sash: { out: 'Smooth white', in: 'Smooth white' }, cill: 'Smooth white' },
+    finish: { frame: { out: 'Smooth White', in: 'Smooth White' }, sash: { out: 'Smooth White', in: 'Smooth White' }, cill: 'Smooth White' },
     spacer: SPACERS[0], solar: 'None', selfClean: 'None',
     handle: door ? DOOR_HANDLES[0] : WIN_HANDLES[0], stay: 'None', vent: 'None', hinge: HINGES[0], letterbox: 'None', knocker: 'None', number: '',
     extras: [], custom: [],
@@ -178,7 +246,7 @@ export function newItem(productId: string, location: string, jobType: string): I
 
 // Door and sliding layouts are picked from a list, then drawn on.
 export type DoorStyle = { id: string; label: string; make: (p: Product) => { w: number; h: number; cols: Col[] } };
-const DG_T = 'Double glazed (toughened)';
+const DG_T = 'DG Toughened';
 export const DOOR_STYLES: DoorStyle[] = [
   { id: 'single', label: 'Single door', make: () => ({ w: 920, h: 2100, cols: [{ w: 920, panes: [pane(2100, 'in-left', DG_T)] }] }) },
   { id: 'side-l', label: 'Door with side light on the left', make: () => ({ w: 1320, h: 2100, cols: [{ w: 400, panes: [pane(2100, 'fixed', DG_T)] }, { w: 920, panes: [pane(2100, 'in-left', DG_T)] }] }) },
@@ -216,8 +284,8 @@ export const DEFAULT_USERS: User[] = [
 export type Supplier = { name: string; code: string; email: string; connected: boolean; leadWeeks: number };
 export type StoreDoc = { id: string; name: string; size: string; added: string; attach: boolean };
 export type Stage = { label: string; pct: number };
-export const DEFAULT_TERMS = '50% deposit when you accept. 40% stage payment 7 days before fitting. 10% when the job is finished.';
-export const DEFAULT_STAGES: Stage[] = [{ label: 'Deposit', pct: 50 }, { label: '7 days before fitting', pct: 40 }, { label: 'When the job is finished', pct: 10 }];
+export const DEFAULT_TERMS = '50% deposit, 40% staged payment, 10% on completion';
+export const DEFAULT_STAGES: Stage[] = [{ label: 'Deposit', pct: 50 }, { label: '7 days before installation', pct: 40 }, { label: 'Balance on completion', pct: 10 }];
 export type Settings = {
   company: { name: string; address: string; phone: string; email: string; vatNo: string; leadTime: string; guarantee: string; footer: string; coverPage: boolean };
   markup: number; rangeMarkup: Partial<Record<Range, number>>; vatPct: number; itemised: boolean; segmentation: boolean; roundTo: number;
@@ -227,14 +295,15 @@ export type Settings = {
 };
 export const DEFAULT_SETTINGS = (): Settings => ({
   company: { name: 'Jadeite Glazing Ltd', address: 'Unit 5, The Granary, Goblands Farm, Hadlow, Kent TN11 0DP', phone: '01732 793 792', email: 'sales@jadeiteglazing.co.uk', vatNo: 'GB 318 4471 26', leadTime: '6 to 8 weeks after the final survey', guarantee: '10 years', footer: 'Pictures are for guidance. Screens and printers cannot show colours exactly. Sizes are checked at the final survey.', coverPage: true },
-  markup: 45, rangeMarkup: { Aluminium: 40, 'Steel-look': 50 }, vatPct: 20, itemised: true, segmentation: true, roundTo: 5,
-  rangeOn: { PVCu: true, Aluminium: true, Timber: true, 'Heritage timber': true, 'Steel-look': true, Extras: true },
+  markup: 45, rangeMarkup: { Aluminium: 40, Decorio: 50 }, vatPct: 20, itemised: true, segmentation: true, roundTo: 5,
+  rangeOn: { PVCu: true, Aluminium: true, Timber: true, Bereco: true, Roseview: true, Timberlook: true, Decorio: true },
   productOn: {}, productName: {},
   suppliers: [
     { name: 'Emplas', code: 'EMP', email: 'orders@emplas.co.uk', connected: true, leadWeeks: 4 },
     { name: 'Door-Stop', code: 'DST', email: 'orders@door-stop.co.uk', connected: true, leadWeeks: 3 },
     { name: 'Origin', code: 'ORG', email: 'trade@origin-global.com', connected: true, leadWeeks: 5 },
     { name: 'Bereco', code: 'BER', email: 'sales@bereco.co.uk', connected: true, leadWeeks: 8 },
+    { name: 'Roseview', code: 'RSV', email: 'orders@roseview.co.uk', connected: true, leadWeeks: 6 },
     { name: 'Timberlook', code: 'TLK', email: 'sales@timberlook.com', connected: true, leadWeeks: 6 },
     { name: 'Decorio', code: 'DEC', email: 'orders@decorio.co.uk', connected: false, leadWeeks: 8 },
   ],
@@ -245,7 +314,7 @@ export const DEFAULT_SETTINGS = (): Settings => ({
     { id: 'd3', name: 'Getting ready for fitting day.pdf', size: '96 KB', added: '14 Sep', attach: false },
     { id: 'd4', name: 'Product brochure 2026.pdf', size: '3.2 MB', added: '01 Oct', attach: false },
   ],
-  website: { on: true, colour: '#00c7a1', greeting: 'Design your new windows and doors in a few minutes. We will send you a price.', ranges: ['PVCu', 'Aluminium', 'Heritage timber'], notify: 'sales@jadeiteglazing.co.uk' },
+  website: { on: true, colour: '#00c7a1', greeting: 'Design your new windows and doors in a few minutes. We will send you a price.', ranges: ['PVCu', 'Aluminium', 'Timberlook'], notify: 'sales@jadeiteglazing.co.uk' },
 });
 export const nameOf = (st: Settings, p: Product) => st.productName[p.id] || p.name;
 
@@ -265,10 +334,10 @@ export function itemCost(it: Item, st: Settings) {
   if (fin.some(f => k(f.out) !== 'White' || k(f.in) !== 'White')) s *= fin.some(f => f.out !== f.in) ? 1.18 : 1.14;
   if (fin.some(f => k(f.out) === 'Paint')) s *= 1.06;
   for (const pn of panesOf(it)) {
-    if (pn.unit.startsWith('Triple')) s += 60 * m2 + 25;
-    if (pn.unit.includes('laminated')) s += 35;
+    if (pn.unit.startsWith('TG')) s += 60 * m2 + 25;
+    if (/laminated/i.test(pn.unit)) s += 35;
     if (pn.texture !== 'Clear') s += 22;
-    if (pn.bars === 'georgian') s += 28; if (pn.bars === 'astragal') s += 46; if (pn.bars === 'leaded') s += 58;
+    if (pn.bars === 'georgian') s += 28; if (pn.bars === 'astragal') s += 46; if (pn.bars === 'leaded' || pn.bars === 'diamonds') s += 58;
   }
   if (it.solar !== 'None') s += 40 * m2; if (it.selfClean !== 'None') s += 30 * m2;
   if (it.frame.startsWith('Large')) s *= 1.05;
@@ -298,7 +367,7 @@ export const custInitials = (c?: Customer) => (c ? ((c.first[0] || '') + (c.last
 
 export type QStatus = 'Draft' | 'Locked' | 'Sent' | 'Signed' | 'Ordered';
 export const STATUS_TONE: Record<QStatus, string> = { Draft: 'grey', Locked: 'warn', Sent: 'info', Signed: 'ok', Ordered: 'jade' };
-export const STATUS_WORDS: Record<QStatus, string> = { Draft: 'Still being designed', Locked: 'Finished · not sent', Sent: 'Sent · waiting for the customer', Signed: 'Signed by the customer', Ordered: 'Ordered from suppliers' };
+export const STATUS_WORDS: Record<QStatus, string> = { Draft: 'Draft', Locked: 'Locked', Sent: 'Sent', Signed: 'Accepted', Ordered: 'Ordered' };
 export type Makeover = { id: string; photo: string; name: string; placed: { id: string; itemId: string; x: number; y: number; w: number }[]; real: boolean; onQuote: boolean; saved: string };
 export type PricingRequest = { id: string; to: string; note: string; items: string[]; on: string; reply?: number };
 export type Signing = { sentTo: string; sentOn: string; opened?: string; signedBy?: string; signedOn?: string; paper?: boolean; cancelled?: boolean };
@@ -339,17 +408,17 @@ export type Order = { id: string; ref: string; quote: string; customer: string; 
 export function makeWindow(loc: string, shape: string, pid: string, opts: { colour?: string; inside?: string; bars?: BarType; texture?: string; jt?: string } = {}): Item {
   const it = newItem(pid, loc, opts.jt || JOB_TYPES[0]);
   Object.assign(it, WINDOW_SHAPES.find(x => x.id === shape)!.make(), { drawn: true, edited: '14 Oct' });
-  if (opts.colour) it.finish = { frame: { out: opts.colour, in: opts.inside || 'Smooth white' }, sash: { out: opts.colour, in: opts.inside || 'Smooth white' }, cill: opts.colour };
+  if (opts.colour) it.finish = { frame: { out: opts.colour, in: opts.inside || 'Smooth White' }, sash: { out: opts.colour, in: opts.inside || 'Smooth White' }, cill: opts.colour };
   if (opts.bars) it.cols.forEach(c => c.panes.forEach(p => { p.bars = opts.bars!; p.barStyle = BAR_STYLES[opts.bars!][0]; }));
   if (opts.texture) it.cols.forEach(c => c.panes.forEach(p => { p.texture = opts.texture!; }));
   return it;
 }
-export function makeDoor(loc: string, style: string, pid: string, colour = 'Anthracite grey'): Item {
+export function makeDoor(loc: string, style: string, pid: string, colour = 'Anthracite Grey Grained'): Item {
   const p = productById(pid);
   const it = newItem(pid, loc, JOB_TYPES[0]);
   Object.assign(it, DOOR_STYLES.find(s => s.id === style)!.make(p), { drawn: true, edited: '12 Oct' });
-  it.finish = { frame: { out: colour, in: 'Smooth white' }, sash: { out: colour, in: 'Smooth white' }, cill: colour };
-  if (p.kind === 'door') { it.letterbox = 'Letterbox chrome'; it.extras = ['lowthr', 'cyl3']; }
+  it.finish = { frame: { out: colour, in: 'Smooth White' }, sash: { out: colour, in: 'Smooth White' }, cill: colour };
+  if (p.kind === 'door') { it.letterbox = 'Letter box Chrome'; it.extras = ['lowthr', 'cyl3']; }
   return it;
 }
 const part = (id: string, partId: string, loc: string, qty: number, price: number): PartLine => ({ id, type: 'part', partId, location: loc, jobType: JOB_TYPES[0], qty, price, note: '', pages: { quote: true, survey: true, contract: true } });
@@ -377,50 +446,50 @@ const baseQ = (id: string, ref: string, version: number, customer: string, owner
 export const SEED_QUOTES = (): QB[] => [
   baseQ('q-price', '412-1', 1, 'c-price', 'mh', 'Roof lantern and kitchen window', 'Draft', '14 Oct, 16:20', [
     { id: 'cl1', type: 'custom', name: 'Aluminium roof lantern 2000 × 1000', location: 'Kitchen extension', jobType: JOB_TYPES[0], unit: 'Each', qty: 1, cost: 2650, price: 3450, discountable: true, supplier: 'Korniche', supplierRef: 'KOR-8841', note: 'Anthracite grey, solar control self-cleaning glass.', pages: { quote: true, survey: true, contract: true } },
-    makeWindow('Kitchen', 'two', 'al-cas', { colour: 'Anthracite grey' }),
+    makeWindow('Kitchen', 'two', 'al-cas', { colour: 'Anthracite Grey Grained' }),
     part('pl1', 'scaf-t', 'Flat roof', 2, 120),
   ], { privateNotes: 'Customer wants it before Christmas. Korniche price valid to 30 Nov.' }),
   baseQ('q-lees', '413-1', 1, 'c-lees', 'mh', 'Whole house windows', 'Draft', '15 Oct, 10:05', [
-    makeWindow('Lounge (front)', 'threetop', 'pv-cas', { colour: 'Agate grey' }),
-    makeWindow('Bedroom 1', 'twotop', 'pv-cas', { colour: 'Agate grey' }),
-    makeWindow('Bathroom', 'one', 'pv-cas', { colour: 'Agate grey', texture: 'Cotswold' }),
-    makeDoor('Back door', 'single', 'pv-door', 'Agate grey'),
+    makeWindow('Lounge (front)', 'threetop', 'pv-cas', { colour: 'Agate Grey Grain' }),
+    makeWindow('Bedroom 1', 'twotop', 'pv-cas', { colour: 'Agate Grey Grain' }),
+    makeWindow('Bathroom', 'one', 'pv-cas', { colour: 'Agate Grey Grain', texture: 'Cotswold' }),
+    makeDoor('Back door', 'single', 'pv-door', 'Agate Grey Grain'),
     part('pl2', 'waste', 'Whole job', 1, 120),
   ]),
   baseQ('q-noble', '398-1', 2, 'c-noble', 'mh', 'Five windows', 'Sent', '09 Oct, 14:00', [
-    makeWindow('Lounge', 'three', 'pv-flush', { colour: 'Chartwell green', bars: 'georgian' }),
-    makeWindow('Dining room', 'two', 'pv-flush', { colour: 'Chartwell green', bars: 'georgian' }),
-    makeWindow('Bedroom 1', 'two', 'pv-flush', { colour: 'Chartwell green' }),
-    makeWindow('Bedroom 2', 'two', 'pv-flush', { colour: 'Chartwell green' }),
-    makeWindow('Landing', 'one', 'pv-flush', { colour: 'Chartwell green', texture: 'Satin' }),
+    makeWindow('Lounge', 'three', 'pv-flush', { colour: 'Chartwell Green', bars: 'georgian' }),
+    makeWindow('Dining room', 'two', 'pv-flush', { colour: 'Chartwell Green', bars: 'georgian' }),
+    makeWindow('Bedroom 1', 'two', 'pv-flush', { colour: 'Chartwell Green' }),
+    makeWindow('Bedroom 2', 'two', 'pv-flush', { colour: 'Chartwell Green' }),
+    makeWindow('Landing', 'one', 'pv-flush', { colour: 'Chartwell Green', texture: 'Satin' }),
   ], { signing: { sentTo: 'e.noble@email.co.uk', sentOn: '09 Oct, 14:02', opened: '10 Oct, 19:41' }, validUntil: '08 Nov' }),
   baseQ('q-ashby', '401-1', 2, 'c-ashby', 'mh', 'Farmhouse windows', 'Signed', '13 Oct, 11:30', [
-    makeWindow('Farm office', 'two', 'he-cas', { colour: 'Cream' }),
-    makeWindow('Kitchen', 'three', 'he-cas', { colour: 'Cream' }),
-    makeWindow('Boot room', 'one', 'he-cas', { colour: 'Cream' }),
+    makeWindow('Farm office', 'two', 'he-cas', { colour: 'Cream Grain' }),
+    makeWindow('Kitchen', 'three', 'he-cas', { colour: 'Cream Grain' }),
+    makeWindow('Boot room', 'one', 'he-cas', { colour: 'Cream Grain' }),
     part('pl3', 'fensa', 'Whole job', 1, 25),
   ], { signing: { sentTo: 'office@ashbyfarm.co.uk', sentOn: '08 Oct, 09:15', opened: '08 Oct, 12:02', signedBy: 'Helen Ashby', signedOn: '13 Oct, 11:30' }, validUntil: '07 Nov', discount: 5 }),
   baseQ('q-whit', '405-1', 1, 'c-whit', 'jb', 'Composite front door', 'Locked', '12 Oct, 15:10', [makeDoor('Front door', 'side-r', 'pv-comp', 'Rosewood')]),
   baseQ('q-smith', '377-1', 3, 'c-smith', 'mh', 'Windows and front door', 'Ordered', '30 Sep, 19:42', [
-    makeWindow('Lounge', 'three', 'pv-cas', { colour: 'Anthracite grey' }),
-    makeWindow('Kitchen', 'two', 'pv-cas', { colour: 'Anthracite grey' }),
-    makeWindow('Bedroom 1', 'two', 'pv-cas', { colour: 'Anthracite grey' }),
-    makeDoor('Front door', 'single', 'pv-comp', 'Anthracite grey'),
+    makeWindow('Lounge', 'three', 'pv-cas', { colour: 'Anthracite Grey Grained' }),
+    makeWindow('Kitchen', 'two', 'pv-cas', { colour: 'Anthracite Grey Grained' }),
+    makeWindow('Bedroom 1', 'two', 'pv-cas', { colour: 'Anthracite Grey Grained' }),
+    makeDoor('Front door', 'single', 'pv-comp', 'Anthracite Grey Grained'),
   ], { signing: { sentTo: 'dave.smith.home@gmail.com', sentOn: '28 Sep, 10:00', opened: '28 Sep, 18:20', signedBy: 'Sarah Smith', signedOn: '30 Sep, 19:42' }, order: 'o-smith' }),
-  baseQ('q-evans', '409-1', 1, 'c-evans', 'jb', 'Bi-fold doors and garden room', 'Draft', '13 Oct, 09:40', [makeDoor('Garden room', 'bi4', 'al-bifold', 'Anthracite grey')]),
-  baseQ('q-hughes', '407-1', 1, 'c-hughes', 'ec', 'Sash windows', 'Sent', '11 Oct, 16:00', [makeWindow('Front bay', 'two', 'he-sash', { colour: 'Smooth white', bars: 'georgian' }), makeWindow('Bedroom', 'two', 'he-sash')], { signing: { sentTo: 'a.hughes@email.co.uk', sentOn: '11 Oct, 16:05' }, validUntil: '10 Nov' }),
-  baseQ('q-noble1', '398-1', 1, 'c-noble', 'mh', 'Five windows', 'Locked', '02 Oct, 11:00', [makeWindow('Lounge', 'three', 'pv-flush', { colour: 'Chartwell green' })], { archived: true }),
+  baseQ('q-evans', '409-1', 1, 'c-evans', 'jb', 'Bi-fold doors and garden room', 'Draft', '13 Oct, 09:40', [makeDoor('Garden room', 'bi4', 'al-bifold', 'Anthracite Grey Grained')]),
+  baseQ('q-hughes', '407-1', 1, 'c-hughes', 'ec', 'Sash windows', 'Sent', '11 Oct, 16:00', [makeWindow('Front bay', 'two', 'he-sash', { colour: 'Smooth White', bars: 'georgian' }), makeWindow('Bedroom', 'two', 'he-sash')], { signing: { sentTo: 'a.hughes@email.co.uk', sentOn: '11 Oct, 16:05' }, validUntil: '10 Nov' }),
+  baseQ('q-noble1', '398-1', 1, 'c-noble', 'mh', 'Five windows', 'Locked', '02 Oct, 11:00', [makeWindow('Lounge', 'three', 'pv-flush', { colour: 'Chartwell Green' })], { archived: true }),
 ];
 
 export const SEED_LEADS: Lead[] = [
-  { id: 'L-118', name: 'Priya Desai', town: 'Harrogate', postcode: 'HG1 4QT', email: 'priya.desai@email.co.uk', phone: '07700 900 158', created: '16 Oct, 08:41', last: '16 Oct, 08:52', source: 'Website designer', message: 'Looking to replace the front windows before winter. Grey outside, white inside please.', archived: false,
-    items: [{ productId: 'pv-cas', w: 1800, h: 1200, colour: 'Anthracite grey', panes: 3, note: 'Lounge' }, { productId: 'pv-cas', w: 1200, h: 1050, colour: 'Anthracite grey', panes: 2, note: 'Bedroom' }] },
-  { id: 'L-117', name: 'Martin Hale', town: 'Wetherby', postcode: 'LS22 7RT', email: 'm.hale@email.co.uk', phone: '07700 900 233', created: '15 Oct, 21:10', last: '15 Oct, 21:18', source: 'Website designer', message: 'Bi-folds onto the garden, about 3.2m wide.', archived: false,
-    items: [{ productId: 'al-bifold', w: 3200, h: 2100, colour: 'Black', panes: 4, note: 'Kitchen' }] },
-  { id: 'L-116', name: 'Joan Turner', town: 'Ripon', postcode: 'HG4 1PL', email: 'joan.turner@email.co.uk', phone: '07700 900 914', created: '14 Oct, 12:02', last: '14 Oct, 12:05', source: 'Website designer', message: 'Composite front door in red.', archived: false,
+  { id: 'L-118', name: 'Priya Desai', town: 'Harrogate', postcode: 'HG1 4QT', email: 'priya.desai@email.co.uk', phone: '07700 900 158', created: '16 Oct, 08:41', last: '16 Oct, 08:52', source: 'Website', message: 'Looking to replace the front windows before winter. Grey outside, white inside please.', archived: false,
+    items: [{ productId: 'pv-cas', w: 1800, h: 1200, colour: 'Anthracite Grey Grained', panes: 3, note: 'Lounge' }, { productId: 'pv-cas', w: 1200, h: 1050, colour: 'Anthracite Grey Grained', panes: 2, note: 'Bedroom' }] },
+  { id: 'L-117', name: 'Martin Hale', town: 'Wetherby', postcode: 'LS22 7RT', email: 'm.hale@email.co.uk', phone: '07700 900 233', created: '15 Oct, 21:10', last: '15 Oct, 21:18', source: 'Website', message: 'Bi-folds onto the garden, about 3.2m wide.', archived: false,
+    items: [{ productId: 'al-bifold', w: 3200, h: 2100, colour: 'Black Grain', panes: 4, note: 'Kitchen' }] },
+  { id: 'L-116', name: 'Joan Turner', town: 'Ripon', postcode: 'HG4 1PL', email: 'joan.turner@email.co.uk', phone: '07700 900 914', created: '14 Oct, 12:02', last: '14 Oct, 12:05', source: 'Website', message: 'Composite front door in red.', archived: false,
     items: [{ productId: 'pv-comp', w: 920, h: 2100, colour: 'Rosewood', panes: 1, note: 'Front door' }] },
-  { id: 'L-112', name: 'test', town: 'Southampton', postcode: 'SO14 2AL', email: 'test@test.com', phone: '07123 456789', created: '10 Oct, 09:00', last: '10 Oct, 09:00', source: 'Website designer', message: '', archived: true, items: [{ productId: 'he-sash', w: 900, h: 1250, colour: 'Smooth white', panes: 1, note: '' }] },
-  { id: 'L-109', name: 'K. Malik', town: 'Leeds', postcode: 'LS6 2AA', email: 'k.malik@email.co.uk', phone: '07700 900 640', created: '02 Oct, 17:30', last: '02 Oct, 17:31', source: 'Website designer', message: 'Just browsing prices.', archived: true, items: [{ productId: 'pv-tt', w: 1000, h: 1200, colour: 'Smooth white', panes: 1, note: '' }] },
+  { id: 'L-112', name: 'test', town: 'Southampton', postcode: 'SO14 2AL', email: 'test@test.com', phone: '07123 456789', created: '10 Oct, 09:00', last: '10 Oct, 09:00', source: 'Website', message: '', archived: true, items: [{ productId: 'he-sash', w: 900, h: 1250, colour: 'Smooth White', panes: 1, note: '' }] },
+  { id: 'L-109', name: 'K. Malik', town: 'Leeds', postcode: 'LS6 2AA', email: 'k.malik@email.co.uk', phone: '07700 900 640', created: '02 Oct, 17:30', last: '02 Oct, 17:31', source: 'Website', message: 'Just browsing prices.', archived: true, items: [{ productId: 'pv-tt', w: 1000, h: 1200, colour: 'Smooth White', panes: 1, note: '' }] },
 ];
 
 export const SEED_ORDERS = (quotes: QB[]): Order[] => {
@@ -444,7 +513,7 @@ export const REPORT = {
   avgOrder: [7240, 6910, 7380, 7520, 7810, 7700, 8120, 8040, 7930, 7680, 8010, 8260],
   perM2: [612, 615, 618, 624, 631, 633, 640, 641, 646, 649, 655, 660],
   districts: [['HG1', 41, 286400, 15], ['HG2', 33, 231200, 12], ['LS21', 24, 168900, 9], ['HG5', 22, 149600, 9], ['LS29', 19, 139400, 6], ['HG3', 14, 98100, 5], ['LS22', 12, 81300, 4], ['HG4', 9, 61800, 3]] as [string, number, number, number][],
-  materials: [['PVCu', 58, '#00c7a1'], ['Aluminium', 21, '#0b6e5c'], ['Timber', 9, '#e0a100'], ['Heritage timber', 8, '#6b7a78'], ['Steel-look', 4, '#0b1f1b']] as [string, number, string][],
-  products: [['Calibre casement window', 212, 1240], ['Composite front door', 64, 2890], ['Flush casement window', 58, 1610], ['Bi-fold doors', 27, 7420], ['Vertical sliding sash', 24, 2180], ['Heritage flush casement', 19, 1530], ['Tilt and turn window', 16, 1390], ['French doors', 12, 3190]] as [string, number, number][],
+  materials: [['PVCu', 58, '#00c7a1'], ['Aluminium', 21, '#0b6e5c'], ['Timber', 9, '#e0a100'], ['Mixed', 8, '#6b7a78'], ['Other', 4, '#0b1f1b']] as [string, number, string][],
+  products: [['Rehau Calibre Casement', 212, 1240], ['Palladio Composite Door', 64, 2890], ['Rehau Rio Flush Casement', 58, 1610], ['Aluminium Bifold Door', 27, 7420], ['Timberlook Flush Sash Window', 24, 2180], ['Residence R9 Flush Casement', 19, 1530], ['Rehau Calibre Tilt Turn', 16, 1390], ['Rehau Calibre French Door', 12, 3190]] as [string, number, number][],
   people: [['mh', 118, 41, 312800], ['jb', 96, 33, 268400], ['ec', 85, 26, 214900]] as [string, number, number, number][],
 };

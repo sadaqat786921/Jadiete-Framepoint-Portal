@@ -23,19 +23,19 @@ export function CustomerModal({ value, onClose, onSaved }: { value?: Customer; o
     onClose();
   };
   return (
-    <Modal title={value ? `Change details for ${custName(value)}` : 'New customer'} onClose={onClose} width={680}
-      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!nameOk || !phoneOk || total !== 100} onClick={save}>{value ? 'Save changes' : 'Add customer'}</button></>}>
+    <Modal title={value ? `Update customer details for ${custName(value)}` : 'Create new customer'} onClose={onClose} width={680}
+      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!nameOk || !phoneOk || total !== 100} onClick={save}>Save</button></>}>
       <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr 1fr', gap: 12 }}>
         <Field label="Title"><select className="input" value={c.title} onChange={e => s({ title: e.target.value })}>{['', 'Mr', 'Mrs', 'Ms', 'Miss', 'Dr'].map(t => <option key={t}>{t}</option>)}</select></Field>
         <Field label="First name"><input className="input" value={c.first} onChange={e => s({ first: e.target.value })} /></Field>
         <Field label="Last name"><input className="input" value={c.last} onChange={e => s({ last: e.target.value })} /></Field>
       </div>
-      {!nameOk && <span className="tiny" style={{ color: 'var(--err)', marginTop: -8 }}>Add a first name or a last name.</span>}
+      {!nameOk && <span className="tiny" style={{ color: 'var(--err)', marginTop: -8 }}>First name or last name is required</span>}
       {!manual ? (
-        <Field label="Address" hint="Type part of the address or the postcode.">
-          <div className="input-icon"><IconSearch size={16} /><input className="input" value={find} onChange={e => setFind(e.target.value)} placeholder="e.g. HG2 or Oak Avenue" /></div>
+        <Field label="Address" hint="Type to search by postcode or address.">
+          <div className="input-icon"><IconSearch size={16} /><input className="input" value={find} onChange={e => setFind(e.target.value)} placeholder="Start typing an address or postcode" /></div>
           {found.length > 0 && <div className="list" style={{ border: '1px solid var(--border)', borderRadius: 8, marginTop: 6 }}>{found.map(([a, p]) => <button key={a} className="nav-item" style={{ width: '100%', border: 0, background: 'none' }} onClick={() => { s({ address: a, postcode: p }); setManual(true); }}>{a}, {p}</button>)}</div>}
-          <button className="link" style={{ marginTop: 6 }} onClick={() => setManual(true)}>Type the address myself</button>
+          <button className="link" style={{ marginTop: 6 }} onClick={() => setManual(true)}>Enter address manually</button>
         </Field>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px', gap: 12 }}>
@@ -45,9 +45,9 @@ export function CustomerModal({ value, onClose, onSaved }: { value?: Customer; o
       )}
       <div className="grid-2">
         <Field label="Phone"><input className="input" value={c.phone} onChange={e => s({ phone: e.target.value })} style={{ borderColor: phoneOk ? undefined : 'var(--err)' }} /></Field>
-        <Field label="Other phone"><input className="input" value={c.phone2} onChange={e => s({ phone2: e.target.value })} /></Field>
-        <Field label="Email" hint="Needed to email quotes and get them signed online."><input className="input" type="email" value={c.email} onChange={e => s({ email: e.target.value })} /></Field>
-        <Field label="Our reference (optional)"><input className="input" value={c.ref} onChange={e => s({ ref: e.target.value })} /></Field>
+        <Field label="Alternate phone"><input className="input" value={c.phone2} onChange={e => s({ phone2: e.target.value })} /></Field>
+        <Field label="Email"><input className="input" type="email" value={c.email} onChange={e => s({ email: e.target.value })} /></Field>
+        <Field label="Internal customer reference"><input className="input" value={c.ref} onChange={e => s({ ref: e.target.value })} /></Field>
       </div>
       {(st.isManager) && <Field label="Salesperson"><select className="input" value={c.owner} onChange={e => s({ owner: e.target.value })}>{st.users.filter(u => u.active).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>}
       <PaymentFields terms={c.terms} stages={c.stages} onChange={(terms, stages) => s({ terms, stages })} />
@@ -59,17 +59,14 @@ export function PaymentFields({ terms, stages, onChange }: { terms: string; stag
   const st = useStore();
   const total = stages.reduce((a, x) => a + x.pct, 0);
   return (
-    <div className="vstack" style={{ gap: 10 }}>
-      <Field label="Payment terms (shown on the quote)" hint={`${700 - terms.length} characters left`}><textarea className="input" rows={2} maxLength={700} value={terms} onChange={e => onChange(e.target.value, stages)} /></Field>
-      <div className="between"><span className="small b t2">Stage payments</span><button className="link" onClick={() => onChange(st.settings.terms, st.settings.stages.map(s => ({ ...s })))}>Reset to our usual terms</button></div>
-      {stages.map((s, i) => (
-        <div key={i} className="hstack" style={{ gap: 8 }}>
-          <input className="input" value={s.label} onChange={e => onChange(terms, stages.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} style={{ flex: 1 }} />
-          <NumberInput value={s.pct} max={100} onChange={v => onChange(terms, stages.map((x, j) => (j === i ? { ...x, pct: v } : x)))} suffix="%" width={100} />
-          <button className="btn btn-ghost btn-xs" disabled={stages.length < 2} onClick={() => onChange(terms, stages.filter((_, j) => j !== i))}>Remove</button>
-        </div>
-      ))}
-      <div className="between small"><button className="link" onClick={() => onChange(terms, [...stages, { label: 'Another stage', pct: 0 }])}>+ Add a stage</button><span style={{ color: total === 100 ? 'var(--ok)' : 'var(--err)', fontWeight: 600 }}>Total {total}%{total !== 100 ? ' · must be 100%' : ''}</span></div>
+    <div className="vstack" style={{ gap: 12 }}>
+      <Field label="Payment terms *" hint={`${terms.length}/700`}><textarea className="input" rows={3} maxLength={700} value={terms} onChange={e => onChange(e.target.value, stages)} /></Field>
+      <button className="link" style={{ alignSelf: 'flex-start', marginTop: -6 }} onClick={() => onChange(st.settings.terms, st.settings.stages.map(s => ({ ...s })))}>Reset to default</button>
+      <span className="small b t2">Stage payments</span>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stages.length}, 1fr)`, gap: 10 }}>
+        {stages.map((s, i) => <Field key={i} label={s.label}><NumberInput value={s.pct} max={100} onChange={v => onChange(terms, stages.map((x, j) => (j === i ? { ...x, pct: v } : x)))} suffix="%" width={150} /></Field>)}
+      </div>
+      <span className="small" style={{ color: total === 100 ? 'var(--ok)' : 'var(--err)', fontWeight: 600 }}>Total {total}%{total !== 100 ? ' · must add up to 100%' : ''}</span>
     </div>
   );
 }
@@ -111,79 +108,24 @@ export function NewItemModal({ product, onClose, onCreate }: { product: Product;
   const [jt, setJt] = useState(st.settings.jobTypes[0].name);
   const rooms = ['Lounge', 'Kitchen', 'Bedroom 1', 'Bedroom 2', 'Bathroom', 'Landing', 'Front door', 'Back door', 'Garden room'];
   return (
-    <Modal title={product.name} sub="Where does it go, and what is the job?" onClose={onClose} width={520}
-      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!loc.trim()} onClick={() => onCreate(loc.trim(), jt)}>Start drawing</button></>}>
-      <Field label="Job"><select className="input" value={jt} onChange={e => setJt(e.target.value)}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
-      <Field label="Location in the house"><input className="input" autoFocus value={loc} onChange={e => setLoc(e.target.value)} placeholder="e.g. Kitchen" /></Field>
+    <Modal title={product.name} sub={product.range} onClose={onClose} width={520}
+      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!loc.trim()} onClick={() => onCreate(loc.trim(), jt)}>Save</button></>}>
+      <Field label="Job type"><select className="input" value={jt} onChange={e => setJt(e.target.value)}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
+      <Field label="Location"><input className="input" autoFocus value={loc} onChange={e => setLoc(e.target.value)} placeholder="e.g. Kitchen" /></Field>
       <div className="hstack" style={{ gap: 6, flexWrap: 'wrap' }}>{rooms.map(r => <button key={r} className={`chip ${loc === r ? 'on' : ''}`} onClick={() => setLoc(r)}>{r}</button>)}</div>
     </Modal>
   );
 }
 
-export function PartModal({ value, partId, onClose, onSave }: { value?: PartLine; partId: string; onClose: () => void; onSave: (l: PartLine) => void }) {
-  const st = useStore();
-  const part = st.settings.parts.find(p => p.id === partId)!;
-  const [l, setL] = useState<PartLine>(value || { id: uid('pl'), type: 'part', partId, location: '', jobType: st.settings.jobTypes[0].name, qty: 1, price: part.price, note: '', pages: { quote: true, survey: true, contract: true } });
-  const s = (p: Partial<PartLine>) => setL(x => ({ ...x, ...p }));
+export function PagesFields({ pages, onChange }: { pages: PartLine['pages']; onChange: (p: PartLine['pages']) => void }) {
   return (
-    <Modal title={part.name} sub={`${part.group} · ${part.unit}`} onClose={onClose} width={560} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => onSave(l)}>{value ? 'Save' : 'Add to quote'}</button></>}>
-      <div className="grid-2">
-        <Field label="Location"><input className="input" value={l.location} onChange={e => s({ location: e.target.value })} placeholder="e.g. Whole job" /></Field>
-        <Field label="Job"><select className="input" value={l.jobType} onChange={e => s({ jobType: e.target.value })}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
-        <Field label={`How many (${part.unit.toLowerCase()})`}><NumberInput value={l.qty} min={1} onChange={v => s({ qty: v })} width={160} /></Field>
-        <Field label="Selling price each (ex VAT)" hint={`Usual price ${gbp(part.price)} · can be discounted`}><NumberInput value={l.price} onChange={v => s({ price: v })} prefix="£" width={160} /></Field>
-      </div>
-      <Field label="Note (shown on the quote)"><textarea className="input" rows={2} value={l.note} onChange={e => s({ note: e.target.value })} /></Field>
-      <PagesFields pages={l.pages} onChange={pages => s({ pages })} />
-    </Modal>
-  );
-}
-function PagesFields({ pages, onChange }: { pages: PartLine['pages']; onChange: (p: PartLine['pages']) => void }) {
-  return (
-    <div className="vstack" style={{ gap: 8 }}><span className="small b t2">Give it its own page in</span>
+    <div className="vstack" style={{ gap: 8 }}><span className="small b t2">Show as dedicated page in documents</span>
       <div className="hstack" style={{ gap: 20 }}>
-        <Check on={pages.quote} onChange={v => onChange({ ...pages, quote: v })} label="The quote" />
-        <Check on={pages.survey} onChange={v => onChange({ ...pages, survey: v })} label="The surveyor's report" />
-        <Check on={pages.contract} onChange={v => onChange({ ...pages, contract: v })} label="The contract" />
+        <Check on={pages.quote} onChange={v => onChange({ ...pages, quote: v })} label="Quotes" />
+        <Check on={pages.survey} onChange={v => onChange({ ...pages, survey: v })} label="Surveyor Report" />
+        <Check on={pages.contract} onChange={v => onChange({ ...pages, contract: v })} label="Contract" />
       </div>
     </div>
-  );
-}
-
-export function CustomItemModal({ value, onClose, onSave }: { value?: CustomLine; onClose: () => void; onSave: (l: CustomLine) => void }) {
-  const st = useStore();
-  const [l, setL] = useState<CustomLine>(value || { id: uid('cl'), type: 'custom', name: '', location: '', jobType: st.settings.jobTypes[0].name, unit: 'Each', qty: 1, cost: 0, price: 0, discountable: true, supplier: '', supplierRef: '', note: '', pages: { quote: true, survey: false, contract: true } });
-  const s = (p: Partial<CustomLine>) => setL(x => ({ ...x, ...p }));
-  const pick = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => s({ image: String(r.result) }); r.readAsDataURL(f); };
-  return (
-    <Modal title={value ? 'Change custom item' : 'New custom item'} sub="For anything not in the product list, like a roof lantern or a bespoke door." onClose={onClose} width={720}
-      footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!l.name.trim()} onClick={() => onSave(l)}>{value ? 'Save' : 'Add to quote'}</button></>}>
-      <div className="grid-2">
-        <Field label="Name"><input className="input" value={l.name} onChange={e => s({ name: e.target.value })} /></Field>
-        <Field label="Location"><input className="input" value={l.location} onChange={e => s({ location: e.target.value })} /></Field>
-        <Field label="Job"><select className="input" value={l.jobType} onChange={e => s({ jobType: e.target.value })}>{st.settings.jobTypes.map(j => <option key={j.id}>{j.name}</option>)}</select></Field>
-        <div className="hstack" style={{ gap: 10 }}>
-          <Field label="Priced"><select className="input" value={l.unit} onChange={e => s({ unit: e.target.value })}>{['Each', 'Per metre', 'Per square metre', 'Per litre', 'Per kilo'].map(u => <option key={u}>{u}</option>)}</select></Field>
-          <Field label="How many"><NumberInput value={l.qty} min={1} onChange={v => s({ qty: v })} width={110} /></Field>
-        </div>
-        <Field label="Cost price each (ex VAT)"><NumberInput value={l.cost} onChange={v => s({ cost: v })} prefix="£" width={180} /></Field>
-        <Field label="Selling price each (ex VAT)" hint={l.cost && l.price ? `Margin ${Math.round(((l.price - l.cost) / l.price) * 100)}%` : undefined}><NumberInput value={l.price} onChange={v => s({ price: v })} prefix="£" width={180} /></Field>
-        <Field label="Supplier"><input className="input" value={l.supplier} onChange={e => s({ supplier: e.target.value })} /></Field>
-        <Field label="Supplier quote number"><input className="input" value={l.supplierRef} onChange={e => s({ supplierRef: e.target.value })} /></Field>
-      </div>
-      <Check on={l.discountable} onChange={v => s({ discountable: v })} label="Can be discounted" />
-      <div className="grid-2">
-        <Field label="Picture">
-          <label className="dropzone" style={{ height: 120, display: 'grid', placeItems: 'center', cursor: 'pointer', overflow: 'hidden' }}>
-            {l.image ? <img src={l.image} alt="" style={{ maxHeight: 110, maxWidth: '100%' }} /> : <span className="vstack small muted" style={{ alignItems: 'center', gap: 4 }}><IconPhoto size={22} />Upload a picture</span>}
-            <input type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0])} />
-          </label>
-        </Field>
-        <Field label="Note (shown on the quote)" hint={`${500 - l.note.length} characters left`}><textarea className="input" rows={5} maxLength={500} value={l.note} onChange={e => s({ note: e.target.value })} /></Field>
-      </div>
-      <PagesFields pages={l.pages} onChange={pages => s({ pages })} />
-      <div className="alert info small"><IconInfoCircle size={16} />Custom items are not sent in supplier orders. Order them from the supplier yourself.</div>
-    </Modal>
   );
 }
 

@@ -39,7 +39,7 @@ export default function Visualiser() {
         <input className="input" style={{ width: 240, height: 36, marginLeft: 6 }} value={m.name} onChange={e => upd({ name: e.target.value })} />
         <span className="tiny muted">{custName(st.customers.find(c => c.id === q.customer))} · {qRef(q)}</span>
         <span className="hstack small" style={{ gap: 8, marginLeft: 'auto' }}><Switch on={m.onQuote} onChange={v => upd({ onQuote: v })} />Put it in the quote</span>
-        <button className="btn btn-outline btn-sm" disabled={busy || !m.placed.length} onClick={real}><IconWand size={16} />{busy ? 'Working…' : m.real ? 'Plain picture' : 'Make it look real'}</button>
+        <button className="btn btn-outline btn-sm" disabled={busy || !m.placed.length} onClick={real}><IconWand size={16} />{busy ? 'Working…' : m.real ? 'Plain picture' : 'Bring it to life'}</button>
         <button className="btn btn-primary btn-sm" onClick={() => { upd({ saved: nowLabel() }, `Picture “${m.name}” saved`); toast('Picture saved'); nav(`/quotes/${q.id}?tab=visualiser`); }}><IconCheck size={16} />Save picture</button>
       </div>
       <div className="d-body">

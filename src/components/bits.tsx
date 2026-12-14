@@ -7,7 +7,7 @@ export const IMG = { house: 'images/house.jpg', door: 'images/door.jpg', bifold:
 
 export function StatusTag({ q }: { q: Pick<QB, 'status' | 'archived'> }) {
   if (q.archived) return <Tag tone="grey">Archived</Tag>;
-  return <Tag tone={STATUS_TONE[q.status]} icon={q.status === 'Locked' ? <IconLock size={12} /> : q.status === 'Signed' ? <IconCheck size={12} /> : undefined}>{q.status === 'Locked' ? 'Finished' : q.status}</Tag>;
+  return <Tag tone={STATUS_TONE[q.status]} icon={q.status === 'Locked' ? <IconLock size={12} /> : q.status === 'Signed' ? <IconCheck size={12} /> : undefined}>{q.status === 'Signed' ? 'Accepted' : q.status}</Tag>;
 }
 
 export function Confirm({ title, body, cta, danger, onClose, onYes, reason }: { title: string; body: React.ReactNode; cta: string; danger?: boolean; onClose: () => void; onYes: (reason: string) => void; reason?: string }) {
@@ -24,7 +24,7 @@ export function Confirm({ title, body, cta, danger, onClose, onYes, reason }: { 
 }
 
 export const STEPS: QStatus[] = ['Draft', 'Locked', 'Sent', 'Signed', 'Ordered'];
-export const STEP_LABEL: Record<QStatus, string> = { Draft: 'Designing', Locked: 'Finished', Sent: 'Sent', Signed: 'Signed', Ordered: 'Ordered' };
+export const STEP_LABEL: Record<QStatus, string> = { Draft: 'Draft', Locked: 'Locked', Sent: 'Sent', Signed: 'Accepted', Ordered: 'Ordered' };
 export function QuoteSteps({ status }: { status: QStatus }) {
   const at = STEPS.indexOf(status);
   return (
