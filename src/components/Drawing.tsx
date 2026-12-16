@@ -1,8 +1,9 @@
 // The to-scale drawing of one window or door, drawn in millimetres as SVG (looks like the Framepoint design view).
 // Used in the designer (with sizes and clickable panes), on quote rows, the quote PDF and the visualiser.
 import React, { useId } from 'react';
-import { Item, Pane, colourByName, productById, isDoorKind, isSash } from '../data/qb';
+import { Item, Pane, colourByName, productById, isDoorKind, isSash, WINDOW_OPENERS, DOOR_OPENERS } from '../data/qb';
 import { textureMarks } from './Texture';
+import { familyFor } from '../data/catalog';
 
 export const FW = 70, MW = 80, SW = 60, CILL = 50;
 export const shade = (hex: string, amt: number) => {
@@ -39,9 +40,10 @@ type Props = {
   item: Item; view?: 'out' | 'in'; dims?: boolean; letters?: boolean; selected?: string | null;
   onPane?: (ci: number, ri: number) => void; onDim?: (kind: 'w' | 'h' | 'col' | 'row', ci?: number, ri?: number) => void;
   height?: number | string; width?: number | string; pad?: number; bg?: boolean; style?: React.CSSProperties;
+  mode?: 'openers' | 'profile' | 'finish' | 'glass' | 'glazing' | 'hardware' | 'extras';
 };
 
-export function WindowDrawing({ item: it, view = 'out', dims, letters, selected, onPane, onDim, height = '100%', width = '100%', pad, bg, style }: Props) {
+export function WindowDrawing({ item: it, view = 'out', dims, letters, selected, onPane, onDim, height = '100%', width = '100%', pad, bg, style, mode }: Props) {
   const uidp = useId().replace(/:/g, '');
   if (!it.drawn || !it.w) return <svg viewBox="0 0 100 100" style={{ width, height, ...style }}><rect x="10" y="10" width="80" height="80" rx="6" fill="#f3f6f5" stroke="#d1d9d6" strokeDasharray="4 3" /><text x="50" y="54" textAnchor="middle" fontSize="9" fill="#6b7a78">Not drawn yet</text></svg>;
   const prod = productById(it.productId);
@@ -59,24 +61,60 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
   const edge = shade(fc, -0.25);
   const handleC = handleHex(it.handle);
   const f = frameOf(it);
+  const fam = familyFor(prod.id, prod.name, prod.range);
+  const sup = it.sup || {};
+  const one = (k: string) => { const v = sup[k]; return Array.isArray(v) ? v[0] : v; };
+  const horn = one('horns'), vent = one('vents');
+  const cdLetter = one('cd-letter'), cdKnock = one('cd-knocker');
+  const hwCol = one('cd-handle:colour') || one('furniture:colour') || one('or-handle:colour') || one('de-ext-handle:colour') || '';
+  const hwHex = hwCol ? (/gold|brass/i.test(hwCol) ? '#c9a54a' : /black/i.test(hwCol) ? '#2a2a2a' : /bronze/i.test(hwCol) ? '#6e4a2e' : /graphite|anthracite|grey/i.test(hwCol) ? '#4a4d52' : /white/i.test(hwCol) ? '#f4f4f2' : /pewter/i.test(hwCol) ? '#8c8f8c' : '#c3c8cc') : handleHex(it.handle);
+  const styleImg = door && fam?.styles ? fam.styles.find(o => o.name === it.doorStyle)?.img : undefined;
+  // The layer for the tab that is open: each tab shows what it changes, right on the drawing.
+  const openerName = (o: string) => [...WINDOW_OPENERS, ...DOOR_OPENERS].find(x => x.id === o)?.label || (o === 'fixed' ? 'Fixed' : o === 'leaf' ? 'Fixed leaf' : o);
+  const chip = (x: number, y: number, text: string, k: string, tone = '#0b6e5c') => {
+    const w = fs * 0.62 * text.length * 0.62 + fs * 0.9, h = fs * 1.15;
+    return <g key={k} pointerEvents="none"><rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={h / 2} fill="#fff" fillOpacity={0.94} stroke={tone} strokeWidth={fs / 16} /><text x={x} y={y + fs * 0.24} textAnchor="middle" fontSize={fs * 0.62} fontWeight={600} fill={tone}>{text}</text></g>;
+  };
+  const tag = mode && mode !== 'finish' && mode !== 'profile' && mode !== 'extras' ? (r: PaneRect, gl: { x: number; y: number; w: number; h: number }) => {
+    const p = r.p, cx = gl.x + gl.w / 2, cy = gl.y + gl.h / 2;
+    const sashPane = sash && it.cols[r.ci].panes.length > 1;
+    const t = mode === 'openers' ? (sashPane ? (r.ri === 0 ? 'Top sash · slides down' : 'Bottom sash · slides up') : openerName(p.opener))
+      : mode === 'glass' ? (p.unit === 'Panel' ? 'Panel' : `${p.unit.replace(/\s*\(.*\)/, '')}${p.texture !== 'Clear' ? ' · ' + p.texture : ''}`)
+      : mode === 'glazing' ? (p.bars === 'none' ? it.spacer : `${p.bars} ${p.barGrid[0]}×${p.barGrid[1]}`)
+      : mode === 'hardware' ? (p.opener === 'fixed' || p.opener === 'dummy' ? '' : (one('cd-handle') || one('furniture') || one('or-handle') || one('od-handle') || one('os-handle') || one('de-ext-handle') || one('de-int-handle') || one('gb-hardware') || it.handle).toString())
+      : '';
+    return t ? chip(cx, cy, t.length > 34 ? t.slice(0, 33) + '…' : t, `tag${r.ci}-${r.ri}`) : null;
+  } : null;
 
-  // A bevelled bar (frame, sash or bead) – a light top/left edge and a darker bottom/right edge, like Framepoint.
+  // A bevelled bar (mullion or transom) – light top/left edge and darker bottom/right edge.
   const bevel = (x: number, y: number, w: number, h: number, col: string, key: string, depth = 10) => (
     <g key={key}>
-      <rect x={x} y={y} width={w} height={h} fill={col} stroke={shade(col, -0.22)} strokeWidth={3} />
-      <path d={`M${x + 3},${y + h - 3} L${x + 3},${y + 3} L${x + w - 3},${y + 3}`} fill="none" stroke="#fff" strokeOpacity={0.7} strokeWidth={depth / 2.5} />
-      <path d={`M${x + 3},${y + h - 3} L${x + w - 3},${y + h - 3} L${x + w - 3},${y + 3}`} fill="none" stroke="#000" strokeOpacity={0.12} strokeWidth={depth / 2.5} />
+      <rect x={x} y={y} width={w} height={h} fill={col} stroke={shade(col, -0.2)} strokeWidth={2.5} />
+      <path d={`M${x + 3},${y + h - 3} L${x + 3},${y + 3} L${x + w - 3},${y + 3}`} fill="none" stroke="#fff" strokeOpacity={0.75} strokeWidth={depth / 2.5} />
+      <path d={`M${x + 3},${y + h - 3} L${x + w - 3},${y + h - 3} L${x + w - 3},${y + 3}`} fill="none" stroke="#000" strokeOpacity={0.1} strokeWidth={depth / 2.5} />
     </g>
   );
-  // A sash or casement: four bevelled rails round the glass.
-  const sashFrame = (x: number, y: number, w: number, h: number, col: string, key: string, rail = SW, bottomRail = rail, topRail = rail) => (
-    <g key={key}>
-      {bevel(x, y, w, topRail, col, `${key}t`)}
-      {bevel(x, y + h - bottomRail, w, bottomRail, col, `${key}b`)}
-      {bevel(x, y + topRail, rail, h - topRail - bottomRail, col, `${key}l`)}
-      {bevel(x + w - rail, y + topRail, rail, h - topRail - bottomRail, col, `${key}r`)}
-    </g>
-  );
+  // A mitred frame, like the Framepoint drawings: four rails meeting at 45° corners, lit from the top left.
+  const mitre = (x: number, y: number, w: number, h: number, col: string, key: string, t: { t: number; b: number; l: number; r: number }, shadow = false) => {
+    const X2 = x + w, Y2 = y + h, ix = x + t.l, iy = y + t.t, ix2 = X2 - t.r, iy2 = Y2 - t.b;
+    const line = shade(col, -0.22);
+    const sides: [string, string][] = [
+      [`${x},${y} ${X2},${y} ${ix2},${iy} ${ix},${iy}`, shade(col, 0.035)],
+      [`${x},${Y2} ${X2},${Y2} ${ix2},${iy2} ${ix},${iy2}`, shade(col, -0.075)],
+      [`${x},${y} ${ix},${iy} ${ix},${iy2} ${x},${Y2}`, shade(col, 0.015)],
+      [`${X2},${y} ${ix2},${iy} ${ix2},${iy2} ${X2},${Y2}`, shade(col, -0.05)],
+    ];
+    return (
+      <g key={key} filter={shadow ? `url(#${g.sh})` : undefined}>
+        {sides.map(([pts, fill], i) => <polygon key={i} points={pts} fill={fill} stroke={line} strokeWidth={2.2} strokeLinejoin="round" />)}
+        <polyline points={`${x + 4},${Y2 - 4} ${x + 4},${y + 4} ${X2 - 4},${y + 4}`} fill="none" stroke="#fff" strokeOpacity={0.85} strokeWidth={5} />
+        <polyline points={`${ix - 3},${iy2 + 3} ${ix2 + 3},${iy2 + 3} ${ix2 + 3},${iy - 3}`} fill="none" stroke="#fff" strokeOpacity={0.6} strokeWidth={4} />
+        <polyline points={`${ix - 2},${iy2 + 1} ${ix - 2},${iy - 2} ${ix2 + 1},${iy - 2}`} fill="none" stroke="#000" strokeOpacity={0.16} strokeWidth={4} />
+      </g>
+    );
+  };
+  // A sash or casement: mitred rails round the glass.
+  const sashFrame = (x: number, y: number, w: number, h: number, col: string, key: string, rail = SW, bottomRail = rail, topRail = rail) => mitre(x, y, w, h, col, key, { t: topRail, b: bottomRail, l: rail, r: rail }, true);
 
   const paneEl = (r: PaneRect) => {
     const { p } = r;
@@ -96,12 +134,12 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
       : { x: r.x + 18, y: r.y + 18, w: r.w - 36, h: r.h - 36 };
     const solid = p.unit === 'Panel';
     const lines: React.ReactNode[] = [];
-    if (dims && opens && !asSash && p.opener !== 'dummy' && p.opener !== 'leaf') {
+    if ((dims || mode === 'openers') && opens && !asSash && p.opener !== 'dummy' && p.opener !== 'leaf' && !(styleImg && door)) {
       const dash = p.opener.startsWith('in-') ? '30 22' : undefined;
       const side = p.opener === 'left' || p.opener.endsWith('-left') ? 'l' : p.opener === 'right' || p.opener.endsWith('-right') ? 'r' : 't';
       const { x, y, w, h } = glass;
       const pts = side === 'l' ? `${x + w},${y} ${x},${y + h / 2} ${x + w},${y + h}` : side === 'r' ? `${x},${y} ${x + w},${y + h / 2} ${x},${y + h}` : `${x},${y + h} ${x + w / 2},${y} ${x + w},${y + h}`;
-      lines.push(<polyline key="ol" points={pts} fill="none" stroke="#0b6e5c" strokeOpacity={0.55} strokeWidth={Math.max(5, fs / 9)} strokeDasharray={dash} />);
+      lines.push(<polyline key="ol" points={pts} fill="none" stroke={mode === 'openers' ? '#00c7a1' : '#c9d3dc'} strokeOpacity={mode === 'openers' ? 0.95 : 0.7} strokeWidth={Math.max(5, fs / (mode === 'openers' ? 6 : 9))} strokeDasharray={dash} />);
     }
     // Hardware: handles for casements and doors; fasteners and lifts for sash windows.
     const hw: React.ReactNode[] = [];
@@ -138,7 +176,9 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
       }
     }
     const isSel = selected === key;
-    const door1 = door && opens && p.opener !== 'leaf' ? r : null;
+    const pic = !!(door && styleImg && opens && p.opener !== 'leaf');
+    if (pic) hw.length = 0;
+    const door1 = door && opens && p.opener !== 'leaf' && !pic ? r : null;
     return (
       <g key={key} onClick={onPane ? e => { e.stopPropagation(); onPane(r.ci, r.ri); } : undefined} style={{ cursor: onPane ? 'pointer' : undefined }}>
         {solid ? (
@@ -146,20 +186,27 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
         ) : (
           <g>
             <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.glass})`} />
-            <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.sky})`} />
             {p.texture !== 'Clear' && <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.tex}-${p.texture.replace(/\W/g, '')})`} />}
-            <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill="none" stroke="#5c7d9e" strokeOpacity={0.5} strokeWidth={5} />
+            <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill={`url(#${g.sky})`} />
+            {door && styleImg && opens && p.opener !== 'leaf' && <svg x={r.x} y={r.y} width={r.w} height={r.h} viewBox="16 22 168 408" preserveAspectRatio="none"><image href={styleImg} x={0} y={0} width={200} height={444} preserveAspectRatio="none" /></svg>}
+            <rect x={glass.x} y={glass.y} width={glass.w} height={glass.h} fill="none" stroke="#11151d" strokeOpacity={0.7} strokeWidth={4} />
+            {mode === 'glass' && <rect x={glass.x + 6} y={glass.y + 6} width={glass.w - 12} height={glass.h - 12} fill="none" stroke="#00c7a1" strokeWidth={Math.max(8, fs / 6)} />}
           </g>
         )}
         {bars}
-        {hasSash ? sashFrame(sashBox.x, sashBox.y, sashBox.w, sashBox.h, sc, `s${key}`, rail, bottomRail, topRail) : bevel(r.x, r.y, r.w, 18, fc, `bd${key}t`, 6)}
-        {!hasSash && <>{bevel(r.x, r.y + r.h - 18, r.w, 18, fc, `bd${key}b`, 6)}{bevel(r.x, r.y + 18, 18, r.h - 36, fc, `bd${key}l`, 6)}{bevel(r.x + r.w - 18, r.y + 18, 18, r.h - 36, fc, `bd${key}r`, 6)}</>}
-        {door1 && it.letterbox !== 'None' && <rect x={r.x + r.w / 2 - 160} y={r.y + r.h * 0.66} width={320} height={70} rx={10} fill={handleHex(it.letterbox)} stroke={shade(handleHex(it.letterbox), -0.3)} strokeWidth={4} />}
-        {door1 && it.knocker !== 'None' && <circle cx={r.x + r.w / 2} cy={r.y + r.h * 0.4} r={55} fill="none" stroke={handleHex(it.knocker)} strokeWidth={18} />}
+        {!(door && styleImg && opens && p.opener !== 'leaf') && (hasSash ? sashFrame(sashBox.x, sashBox.y, sashBox.w, sashBox.h, sc, `s${key}`, rail, bottomRail, topRail) : mitre(r.x, r.y, r.w, r.h, fc, `bd${key}`, { t: 18, b: 18, l: 18, r: 18 }))}
+        {door && styleImg && opens && p.opener !== 'leaf' && <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="none" stroke={shade(sc, -0.3)} strokeWidth={5} />}
+        {asSash && isTop && vent && !/^No vent/.test(vent) && /Sash vent/.test(vent) && <rect x={sashBox.x + sashBox.w * 0.25} y={sashBox.y + 8} width={sashBox.w * 0.5} height={topRail - 16} rx={4} fill={shade(sc, -0.06)} stroke={shade(sc, -0.3)} strokeWidth={2} />}
+        {door1 && cdLetter && cdLetter !== 'No letterplate' && <rect x={r.x + r.w / 2 - 170} y={r.y + r.h * 0.62} width={340} height={80} rx={12} fill={hwHex} stroke={shade(hwHex, -0.35)} strokeWidth={4} />}
+        {door1 && cdKnock && cdKnock !== 'No knocker' && <g><rect x={r.x + r.w / 2 - 28} y={r.y + r.h * 0.36 - 60} width={56} height={40} rx={10} fill={hwHex} stroke={shade(hwHex, -0.35)} strokeWidth={3} /><path d={/Ring|Bullring|Urn/.test(cdKnock) ? `M${r.x + r.w / 2 - 55},${r.y + r.h * 0.36} a55,55 0 1,0 110,0 a55,55 0 1,0 -110,0` : `M${r.x + r.w / 2 - 22},${r.y + r.h * 0.36 - 30} l44,0 l18,110 l-80,0 z`} fill={/Ring|Bullring|Urn/.test(cdKnock) ? 'none' : hwHex} stroke={hwHex} strokeWidth={/Ring|Bullring|Urn/.test(cdKnock) ? 16 : 4} />{/Viewer|spyhole/i.test(cdKnock) && <circle cx={r.x + r.w / 2} cy={r.y + r.h * 0.36 - 40} r={14} fill="#11151d" />}</g>}
+        {door1 && !cdLetter && it.letterbox !== 'None' && <rect x={r.x + r.w / 2 - 160} y={r.y + r.h * 0.66} width={320} height={70} rx={10} fill={handleHex(it.letterbox)} stroke={shade(handleHex(it.letterbox), -0.3)} strokeWidth={4} />}
+        {door1 && !cdKnock && it.knocker !== 'None' && <circle cx={r.x + r.w / 2} cy={r.y + r.h * 0.4} r={55} fill="none" stroke={handleHex(it.knocker)} strokeWidth={18} />}
         {door1 && it.number && <text x={r.x + r.w / 2} y={r.y + r.h * 0.28} textAnchor="middle" fontSize={120} fontWeight={700} fill={handleHex('chrome')}>{it.number}</text>}
+        {mode === 'hardware' && hw.length > 0 && <g opacity={0.9}><rect x={r.x + 6} y={r.y + 6} width={r.w - 12} height={r.h - 12} fill="none" stroke="#e0a100" strokeWidth={Math.max(8, fs / 6)} strokeDasharray={`${fs / 2} ${fs / 3}`} /></g>}
         {hw}
         {lines}
-        {letters && <text x={glass.x + 24} y={glass.y + fs * 1.05} fontSize={fs * 0.8} fontWeight={700} fill="#1c3550" opacity={0.55}>{r.letter}</text>}
+        {tag && tag(r, glass)}
+        {letters && <text x={glass.x + 24} y={glass.y + fs * 1.05} fontSize={fs * 0.8} fontWeight={700} fill="#ffffff" opacity={0.6}>{r.letter}</text>}
         {isSel && <rect x={r.x + 6} y={r.y + 6} width={r.w - 12} height={r.h - 12} fill="none" stroke="#00c7a1" strokeWidth={Math.max(10, fs / 4)} strokeDasharray={`${fs / 1.5} ${fs / 3}`} />}
       </g>
     );
@@ -213,10 +260,9 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
   const frames: React.ReactNode[] = [];
   const frameBox = (x: number, w: number, k: string) => (
     <g key={k}>
-      <rect x={x} y={0} width={w} height={it.h} fill={`url(#${g.fr})`} stroke={edge} strokeWidth={5} filter={`url(#${g.sh})`} />
-      <path d={`M${x + 4},${it.h - 4} L${x + 4},4 L${x + w - 4},4`} fill="none" stroke="#fff" strokeOpacity={0.8} strokeWidth={6} />
-      <rect x={x + f.l - 8} y={f.t - 8} width={w - f.l - f.r + 16} height={it.h - f.t - f.b + 16} fill="none" stroke={shade(fc, -0.18)} strokeWidth={5} />
-      {sash && <line x1={x} y1={f.t * 0.75} x2={x + w} y2={f.t * 0.75} stroke={shade(fc, -0.12)} strokeWidth={4} />}
+      {mitre(x, 0, w, it.h, fc, `${k}m`, { t: f.t, b: f.b, l: f.l, r: f.r }, true)}
+      {sash && <line x1={x + f.l} y1={f.t * 0.75} x2={x + w - f.r} y2={f.t * 0.75} stroke={shade(fc, -0.12)} strokeWidth={4} />}
+      {vent && /Vent in Frame|Concealed|Eclipse/i.test(vent) && <rect x={x + w * 0.3} y={f.t * 0.2} width={w * 0.4} height={f.t * 0.45} rx={4} fill={shade(fc, -0.05)} stroke={shade(fc, -0.3)} strokeWidth={2} />}
     </g>
   );
   if (it.coupled) {
@@ -244,9 +290,9 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
   return (
     <svg viewBox={vb} style={{ width, height, display: 'block', ...style }} preserveAspectRatio="xMidYMid meet">
       <defs>
-        <linearGradient id={g.glass} x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor={view === 'out' ? '#7fa9d8' : '#9cc3ea'} /><stop offset="0.55" stopColor={view === 'out' ? '#a9c8ea' : '#c4dcf3'} /><stop offset="1" stopColor={view === 'out' ? '#cfe0f3' : '#e4eef9'} /></linearGradient>
-        <radialGradient id={g.sky} cx="0.3" cy="0.25" r="0.7"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.08" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-        {[...new Set(rects.map(r => r.p.texture).filter(t => t !== 'Clear'))].map(t => <pattern key={t} id={`${g.tex}-${t.replace(/\W/g, '')}`} width="220" height="220" patternUnits="userSpaceOnUse"><g transform="scale(2.2)">{textureMarks(t, '#ffffff', '#2e4f73')}</g></pattern>)}
+        <linearGradient id={g.glass} x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stopColor={view === 'out' ? '#495268' : '#5a6580'} /><stop offset="0.5" stopColor={view === 'out' ? '#333b4d' : '#434d63'} /><stop offset="1" stopColor={view === 'out' ? '#1e232e' : '#2b3242'} /></linearGradient>
+        <linearGradient id={g.sky} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.16" /><stop offset="0.35" stopColor="#fff" stopOpacity="0.04" /><stop offset="0.36" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        {[...new Set(rects.map(r => r.p.texture).filter(t => t !== 'Clear'))].map(t => <pattern key={t} id={`${g.tex}-${t.replace(/\W/g, '')}`} width="220" height="220" patternUnits="userSpaceOnUse"><g transform="scale(2.2)" opacity={0.55}>{textureMarks(t, '#ffffff', '#0b0e14')}</g></pattern>)}
         <linearGradient id={g.fr} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={shade(fc, 0.04)} /><stop offset="1" stopColor={shade(fc, -0.06)} /></linearGradient>
         <filter id={g.sh} x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx={fs / 5} dy={fs / 3} stdDeviation={fs / 2.2} floodOpacity=".28" /></filter>
       </defs>
@@ -255,7 +301,11 @@ export function WindowDrawing({ item: it, view = 'out', dims, letters, selected,
         {cill > 0 && <g><rect x={-35} y={it.h - 10} width={it.w + 70} height={cill + 10} rx={4} fill={cc} stroke={shade(cc, -0.25)} strokeWidth={5} /><line x1={-30} y1={it.h + 2} x2={it.w + 30} y2={it.h + 2} stroke="#fff" strokeOpacity={0.7} strokeWidth={5} /></g>}
         {frames}
         {rects.map(paneEl)}
+        {sash && horn && horn !== 'No horn' && rects.filter(r => r.ri === 0 && it.cols[r.ci].panes.length > 1).map(r => [r.x - 6, r.x + r.w + 6 - 50].map((hx, i) => { const y0 = r.y + r.h + 18, rail = 50; const fancy = /Dolphin|Seahorse|Emperor/.test(horn); const d = fancy ? `M${hx},${y0 - 4} L${hx},${y0 + 55} Q${hx + rail * 0.5},${y0 + (/Emperor/.test(horn) ? 95 : /Seahorse/.test(horn) ? 80 : 70)} ${hx + rail},${y0 + 40} L${hx + rail},${y0 - 4} Z` : `M${hx},${y0 - 4} L${hx},${y0 + 40} L${hx + rail},${y0 + 24} L${hx + rail},${y0 - 4} Z`; return <path key={`hn${r.ci}${i}`} d={d} fill={sc} stroke={shade(sc, -0.28)} strokeWidth={3} />; }))}
         {bars2}
+        {mode === 'profile' && <g pointerEvents="none"><rect x={4} y={4} width={it.w - 8} height={it.h - 8} fill="none" stroke="#00c7a1" strokeWidth={Math.max(10, fs / 5)} />{chip(it.w / 2, f.t / 2, `${it.frame} · ${it.sash}`, 'pf')}</g>}
+        {mode === 'finish' && <g pointerEvents="none">{chip(it.w / 2, f.t / 2, `Frame: ${view === 'out' ? it.finish.frame.out : it.finish.frame.in}`, 'ff')}{chip(it.w / 2, it.h - f.b / 2, `Sash: ${view === 'out' ? it.finish.sash.out : it.finish.sash.in}`, 'fs')}</g>}
+        {mode === 'extras' && <g pointerEvents="none">{cill > 0 && chip(it.w / 2, it.h + cill / 2, it.cill, 'xc')}{(it.extras.length > 0 || Object.keys(sup).some(k => !k.includes(':'))) && chip(it.w / 2, f.t / 2, [...Object.entries(sup).filter(([k]) => !k.includes(':') && !/handle|furniture|knocker|letter|escutcheon|hinge|restrictor|acc|hardware/.test(k)).map(([, v]) => Array.isArray(v) ? v.join(', ') : v), ...it.extras].filter(Boolean).join(' · ').slice(0, 60) || 'No extras', 'xe')}</g>}
         {it.custom.filter(c => c.onDrawing && c.name).slice(0, 1).map(c => <text key="ce" x={it.w / 2} y={it.h + cill + fs * 1.4} textAnchor="middle" fontSize={fs * 0.8} fill="#6b7a78" transform={mirror ? `translate(${it.w} 0) scale(-1 1) translate(${-it.w} 0)` : undefined}>+ {c.name}</text>)}
       </g>
       {dimEls}

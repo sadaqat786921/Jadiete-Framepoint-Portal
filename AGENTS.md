@@ -18,8 +18,12 @@ A Vite dev server is already running on `$PORT` (default 8443). Changes hot-relo
 - `src/pages/Preview.tsx` – quote PDF (Project Summary, Technical detail pages, Viewed from outside/inside), Surveyor Report, Contract, email, quote link, customer e-Sign Off page `/sign/:id`.
 - `src/pages/Sales.tsx` – Leads, Orders (part orders New → Ready to send → Sent → Accepted, Send Order), Pulse (Customers · Quotes & Conversion · Products & Materials · Prices), Sales Agent.
 - `src/pages/Account.tsx` – My Profile (My profile · Security · AdminBase), FAQ, How To Videos, Settings (Admin).
+- `src/data/catalog.ts` – what each supplier offers, from the client's brochures (pictures in `public/images/cat/…` and `public/images/textures/`): Roseview Rose Collection (Ultimate, Heritage, Charisma: furniture, horns, cills, vents, colours), George Barnsdale timber (colours, hardware, options), Origin OW70/OW80 windows, Residential Door (panels, handles, accessories, thresholds) and OS sliding doors, Decorio (external and internal handles), Comp Door (44 door styles, decorative glass per style, backing glass, hardware, colours, frames, thresholds) and Texture by Pilkington (20 textures with privacy levels). `familyFor()` links a product to its supplier family; the designer shows these as picture cards in HARDWARE, EXTRAS, FINISH and GLASS, and door styles in "Select Door Style".
 - `src/data/qb.ts` – Framepoint ranges/products/options, pricing, seed data; `src/data/store.tsx` – demo state (sessionStorage).
 - Not copied on purpose: Framepoint's own Marketing › Video packages, Training Academy and live chat (Tommy Trinder's own services).
+
+## Drawing
+Framepoint look: mitred frames, sashes and beads; dark navy glass; the open tab shows its layer on the drawing (openers, profile, finish, glass, glazing, hardware, extras). Supplier details are drawn (sash horns, vents, Comp Door knocker/letterplate, door style picture).
 
 ## Design system (do not drift)
 - Font: Sora (400–700). Plain CSS tokens in `src/styles/app.css` + `src/styles/builder.css`.

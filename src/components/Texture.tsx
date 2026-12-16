@@ -1,5 +1,6 @@
 // Patterned (obscure) glass samples, drawn in SVG so every texture has its own look, like the photo samples in Framepoint.
 import React from 'react';
+import { textureImg, texturePrivacy } from '../data/catalog';
 
 // Small seeded random so each texture always looks the same.
 const rnd = (seed: string) => { let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; };
@@ -45,6 +46,13 @@ export function textureMarks(name: string, light = '#ffffff', dark = '#3b4a57'):
 
 // One sample tile, like the photo samples in Framepoint's TEXTURES tab.
 export function TextureSample({ name, size = 104 }: { name: string; size?: number }) {
+  const photo = textureImg(name), priv = texturePrivacy(name);
+  if (photo) return (
+    <span style={{ position: 'relative', display: 'block', width: size, height: size * 0.9 }}>
+      <img src={photo} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      {priv && <span title={`Privacy level ${priv} of 5`} style={{ position: 'absolute', right: 3, bottom: 3, display: 'flex', gap: 2, background: 'rgba(255,255,255,.88)', borderRadius: 6, padding: '2px 4px' }}>{[1, 2, 3, 4, 5].map(k => <i key={k} style={{ width: 5, height: 5, borderRadius: 3, background: k <= priv ? '#0b6e5c' : '#cfd8d5' }} />)}</span>}
+    </span>
+  );
   const id = `ts-${name.replace(/\W/g, '')}`;
   const frosted = /Satin|Opal/.test(name);
   return (

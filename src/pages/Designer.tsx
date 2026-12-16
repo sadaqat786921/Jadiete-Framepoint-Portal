@@ -16,6 +16,9 @@ import { WindowDrawing, paneRects } from '../components/Drawing';
 import { Modal, Field, Switch, Check, useToast } from '../components/ui';
 import { NumberInput, Confirm } from '../components/bits';
 import { TextureSample, ALI_SLIDING } from '../components/Texture';
+import { familyFor, CD_STYLE_GLASS, PILKINGTON, textureImg } from '../data/catalog';
+import { GroupPicker, OptCards, ColourChips, SupVal } from '../components/SupplierOptions';
+const famOf = (it: Item) => { const p = productById(it.productId); return familyFor(p.id, p.name, p.range); };
 
 type Tab = 'openers' | 'profile' | 'finish' | 'glass' | 'glazing' | 'hardware' | 'extras';
 const TABS: { id: Tab; label: string; pane?: boolean }[] = [
@@ -79,7 +82,7 @@ export default function Designer() {
           <div className="fpd-hint small">{TABS.find(t => t.id === tab)!.pane ? <>Tap a pane on the drawing to change its {tab === 'openers' ? 'opener' : tab === 'glass' ? 'glass' : 'glazing'}.</> : <>Tap the drawing or the {TABS.find(t => t.id === tab)!.label.toUpperCase()} tab to make changes.</>} Tap a size to change it.</div>
           <div className="fpd-stage" onClick={() => !TABS.find(t => t.id === tab)!.pane && setModal({ tab, ci: 0, ri: 0 })}>
             <div style={{ width: `${62 * zoom}%`, height: `${78 * zoom}%`, minWidth: 260, margin: 'auto' }}>
-              <WindowDrawing item={it} view={view} dims={dims} letters
+              <WindowDrawing item={it} view={view} dims={dims} letters mode={tab}
                 onPane={(a, b) => setModal({ tab: TABS.find(t => t.id === tab)!.pane ? tab : tab, ci: a, ri: b })}
                 onDim={ro ? undefined : (kind, a, b) => setDimEdit({ kind, ci: a, ri: b })} />
             </div>
@@ -158,12 +161,14 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
   const facetPreset = (): Shape | null => { if (!it.coupled) return null; const n = it.coupled.facets, fw = n > 4 ? 600 : 800, h = 1200; return { w: fw * n, h, cols: Array.from({ length: n }, () => ({ w: fw, panes: [mkPane(h, 'fixed', unit)] })) }; };
   const [shape, setShape] = useState<Shape | null>(facetPreset);
   const [pickStyle, setPickStyle] = useState(door);
+  const fam = familyFor(p.id, p.name, p.range);
+  const [doorStyle, setDoorStyle] = useState(it.doorStyle);
   const [drag, setDrag] = useState<null | { pts: [number, number][] }>(null);
   const svg = useRef<SVGSVGElement>(null);
   const W = 5000, H = 3200;
   const off = shape ? { x: (W - shape.w) / 2, y: (H - shape.h) / 2 - 100 } : { x: 0, y: 0 };
   const pt = (e: React.PointerEvent): [number, number] => { const s = svg.current!; const r = s.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
-  const toItem = (s: Shape): Item => ({ ...it, ...s });
+  const toItem = (s: Shape): Item => ({ ...it, ...s, doorStyle });
   const finish = (pts: [number, number][]) => {
     const xs = pts.map(a => a[0]), ys = pts.map(a => a[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -221,10 +226,13 @@ function DrawStage({ it, door, ro, onDone }: { it: Item; door: boolean; ro: bool
         <button className="fpd-tool ok" title="Confirm drawing" disabled={!shape || ro} onClick={() => shape && onDone(toItem(shape))}><IconCheck size={22} /></button>
       </div>
       {pickStyle && (
-        <Modal title="Select Door Style" sub={nameOf2(p)} onClose={() => setPickStyle(false)} width={780}>
+        <Modal title={fam?.stylesTitle || 'Select Door Style'} sub={nameOf2(p)} onClose={() => setPickStyle(false)} width={860}>
+          {fam?.styles && <><div className="sup-head"><span className="tag">{fam.supplier}</span><b>{fam.stylesTitle === 'Select Panel' ? 'Door panels' : 'Door styles'}</b><span className="muted">· {fam.styles.length} from the {fam.brochure} brochure</span></div>
+            <div style={{ maxHeight: 440, minHeight: 250, flexShrink: 0, overflowY: 'auto' }}><OptCards tall cover={false} options={fam.styles} value={doorStyle} onChange={v => { setDoorStyle(v as string); setShape(styles[0].make(p)); setPickStyle(false); }} /></div>
+            <span className="small b">Or start from a plain door shape</span></>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
             {styles.map(s => { const sh = s.make(p); return (
-              <button key={s.id} className="opt" style={{ flexDirection: 'column', height: 200, gap: 8 }} onClick={() => { setShape(sh); setPickStyle(false); }}>
+              <button key={s.id} className="opt" style={{ flexDirection: 'column', height: 200, gap: 8 }} onClick={() => { setShape(sh); setDoorStyle(undefined); setPickStyle(false); }}>
                 <span style={{ height: 150, width: '100%' }}><WindowDrawing item={{ ...it, ...sh, drawn: true }} height={150} /></span><span className="small b">{s.label}</span>
               </button>); })}
           </div>
@@ -318,7 +326,8 @@ function Swatch({ out, inn, label, on, onClick }: { out: string; inn: string; la
 }
 function FinishModal({ it, up, onClose }: { it: Item; up: (p: Partial<Item>) => void; onClose: () => void }) {
   const [parts, setParts] = useState({ frame: true, sash: true, cill: true });
-  const [type, setType] = useState<'white' | 'foils' | 'paints' | 'search'>(colourByName(it.finish.frame.out).kind === 'Foil' ? 'foils' : colourByName(it.finish.frame.out).kind === 'Paint' ? 'paints' : 'white');
+  const fam = famOf(it);
+  const [type, setType] = useState<string>(fam?.colours ? 'supplier' : colourByName(it.finish.frame.out).kind === 'Foil' ? 'foils' : colourByName(it.finish.frame.out).kind === 'Paint' ? 'paints' : 'white');
   const [sel, setSel] = useState({ out: it.finish.frame.out, in: it.finish.frame.in });
   const [base, setBase] = useState(PAINT_BASES[0]);
   const [same, setSame] = useState(it.finish.frame.out === it.finish.frame.in);
@@ -336,8 +345,14 @@ function FinishModal({ it, up, onClose }: { it: Item; up: (p: Partial<Item>) => 
         {(['frame', 'sash', 'cill'] as const).map(k => <Check key={k} on={parts[k]} onChange={v => setParts(x => ({ ...x, [k]: v }))} label={<b className="small" style={{ letterSpacing: '.5px' }}>{k.toUpperCase()}</b>} />)}
         <span className="hstack small ml-auto" style={{ gap: 8 }}><span className="chipc" style={{ width: 26, height: 26, borderRadius: 6, background: sw(sel.out), border: '1px solid var(--border)' }} /><b>{sel.out}</b>{sel.in !== sel.out && <span className="muted">outside · {sel.in} inside</span>}</span>
       </div>
-      <MTabs value={type} onChange={setType} items={[{ id: 'white', label: 'Smooth White' }, { id: 'foils', label: 'Foils' }, { id: 'paints', label: 'Paints' }, { id: 'search', label: 'Search more paints' }]} />
+      <MTabs value={type} onChange={setType} items={[...(fam?.colours ? [{ id: 'supplier', label: fam.id === 'compdoor' ? 'Door Colours' : `${fam.supplier} Colours` }] : []), ...(fam?.frameColours ? [{ id: 'supframe', label: 'Frame Colours' }] : []), { id: 'white', label: 'Smooth White' }, { id: 'foils', label: 'Foils' }, { id: 'paints', label: 'Paints' }, { id: 'search', label: 'Search more paints' }]} />
       <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+        {(type === 'supplier' || type === 'supframe') && fam && (
+          <div className="vstack" style={{ gap: 10 }}>
+            <div className="sup-head"><span className="tag">{fam.supplier}</span><b>{type === 'supframe' ? 'Outer frame colours' : 'Colours from the brochure'}</b>{/on white/i.test(sel.out) && <span className="muted">· colour outside, white inside</span>}</div>
+            <div className="sw-grid">{(type === 'supframe' ? fam.frameColours! : fam.colours!).map(c => { const inn = /on white/i.test(c.name) || /outside only/i.test(c.name) ? 'Smooth White' : c.name; return <Swatch key={c.id} out={c.name} inn={inn} label={c.note ? `${c.name} · ${c.note}` : c.name} on={sel.out === c.name} onClick={() => { setSel({ out: c.name, in: inn }); if (type === 'supframe') setParts({ frame: true, sash: false, cill: true }); else if (fam.frameColours) setParts({ frame: false, sash: true, cill: false }); }} />; })}</div>
+          </div>
+        )}
         {type === 'white' && <div className="sw-grid"><Swatch out="Smooth White" inn="Smooth White" label="Smooth White" on={sel.out === 'Smooth White' && sel.in === 'Smooth White'} onClick={() => setSel({ out: 'Smooth White', in: 'Smooth White' })} /></div>}
         {type === 'foils' && (
           <div className="sw-grid">
@@ -366,7 +381,9 @@ function FinishModal({ it, up, onClose }: { it: Item; up: (p: Partial<Item>) => 
 function GlassModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: number; up: (p: Partial<Item>) => void; onClose: () => void }) {
   const pane = it.cols[ci]?.panes[ri] || it.cols[0].panes[0];
   const L = paneLetter(it, ci, ri);
-  const [t, setT] = useState<'panes' | 'textures' | 'spacers' | 'solar' | 'self'>('panes');
+  const fam = famOf(it);
+  const [t, setT] = useState<string>('panes');
+  const [ds, setDs] = useState({ doorStyle: it.doorStyle, doorGlass: it.doorGlass, backing: it.backing });
   const [kind, setKind] = useState<'dg' | 'tg' | 'panel'>(pane.unit === PANEL ? 'panel' : pane.unit.startsWith('TG') ? 'tg' : 'dg');
   const [unit, setUnit] = useState(pane.unit);
   const [more, setMore] = useState(false);
@@ -378,11 +395,18 @@ function GlassModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: num
   const texList = [...TEXTURES, ...(prod.range === 'Aluminium' && prod.kind === 'patio' ? ALI_SLIDING : [])];
   const doorPane = isDoorKind(prod.kind) && pane.opener !== 'fixed';
   const list = kind === 'tg' ? MORE_UNITS.filter(u => u.startsWith('TG')) : more ? [...UNITS, ...MORE_UNITS.filter(u => !u.startsWith('TG'))] : UNITS;
-  const apply = (keys: string[]) => { up({ ...setPanes(it, keys, { unit: kind === 'panel' ? PANEL : unit, texture: tex }), ...v }); onClose(); };
+  const apply = (keys: string[]) => { up({ ...setPanes(it, keys, { unit: kind === 'panel' ? PANEL : unit, texture: tex }), ...v, ...(doorPane && fam?.styles ? ds : {}) }); onClose(); };
+  const styleGlass = fam?.doorGlass ? (ds.doorStyle && CD_STYLE_GLASS[ds.doorStyle] ? fam.doorGlass.filter(g => CD_STYLE_GLASS[ds.doorStyle!].includes(g.name)) : fam.doorGlass) : [];
+  const doorTabs = doorPane && fam?.styles ? [{ id: 'style', label: fam.stylesTitle === 'Select Panel' ? 'Door Panel' : 'Door Style' }, ...(fam.doorGlass ? [{ id: 'dglass', label: 'Door Glass' }, { id: 'backing', label: 'Backing Glass' }] : [])] : [];
+  const pk = PILKINGTON.map(x => x.name);
   return (
     <Modal title={doorPane ? 'Glass at Door Pane Master' : `Glass at Pane ${L}`} onClose={onClose} width={760}
       footer={rects.length > 1 ? <><button className="btn btn-grey" onClick={onClose}>Done</button><span className="ml-auto" /><button className="btn btn-outline" onClick={() => apply([`${ci}-${ri}`])}>Apply to Pane</button><button className="btn btn-outline" disabled={!selKeys.length} onClick={() => apply(selKeys)}>Apply to Selected ({selKeys.length})</button><button className="btn btn-primary" onClick={() => apply(allKeys(it))}>Apply to All</button></> : <><span className="ml-auto" /><button className="btn btn-grey" onClick={onClose}>Done</button><button className="btn btn-primary" onClick={() => apply([`${ci}-${ri}`])}>Apply to Pane</button><span className="mr-auto" /></>}>
-      <MTabs value={t} onChange={setT} items={[{ id: 'panes', label: 'Panes' }, { id: 'textures', label: 'Textures' }, { id: 'spacers', label: 'Spacer Bars' }, { id: 'solar', label: 'Solar Control' }, { id: 'self', label: 'Self Clean' }]} />
+      <MTabs value={t} onChange={setT} items={[{ id: 'panes', label: 'Panes' }, ...doorTabs, { id: 'textures', label: 'Textures' }, { id: 'spacers', label: 'Spacer Bars' }, { id: 'solar', label: 'Solar Control' }, { id: 'self', label: 'Self Clean' }]} />
+      {t === 'style' && fam?.styles && <div style={{ maxHeight: 400, minHeight: 250, flexShrink: 0, overflowY: 'auto' }}><OptCards tall options={fam.styles} value={ds.doorStyle} onChange={x => setDs(d => ({ ...d, doorStyle: x as string, doorGlass: d.doorGlass && CD_STYLE_GLASS[x as string] && !CD_STYLE_GLASS[x as string].includes(d.doorGlass) ? undefined : d.doorGlass }))} /></div>}
+      {t === 'dglass' && <><div className="sup-head"><span className="tag">{fam!.supplier}</span><b>Decorative glass{ds.doorStyle ? ` for ${ds.doorStyle}` : ''}</b><span className="muted">· {styleGlass.length} options</span></div>
+        {ds.doorStyle && !CD_STYLE_GLASS[ds.doorStyle] ? <div className="alert info small"><IconInfoCircle size={16} />{ds.doorStyle} is a solid door, so it has no decorative glass.</div> : <div style={{ maxHeight: 380, overflowY: 'auto' }}><OptCards options={styleGlass} value={ds.doorGlass} onChange={x => setDs(d => ({ ...d, doorGlass: x as string }))} /></div>}</>}
+      {t === 'backing' && fam?.backingGlass && <><span className="small t2">The obscure glass behind the decorative glass.</span><div className="tex-grid">{fam.backingGlass.map(x => <button key={x} className={`tex-card ${ds.backing === x ? 'on' : ''}`} onClick={() => setDs(d => ({ ...d, backing: x }))}><TextureSample name={x} /><span className="small">{x}</span></button>)}</div></>}
       {t === 'panes' && (
         <>
           <div className="seg" style={{ alignSelf: 'flex-start' }}>{([['dg', 'Double glazed'], ['tg', 'Triple glazed'], ['panel', 'Panel']] as const).map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); if (k === 'tg') setUnit('TG Annealed'); if (k === 'dg') setUnit(UNITS[0]); }}>{l}</button>)}</div>
@@ -393,7 +417,11 @@ function GlassModal({ it, ci, ri, up, onClose }: { it: Item; ci: number; ri: num
           </> : <span className="small muted">A solid panel instead of glass.</span>}
         </>
       )}
-      {t === 'textures' && <div className="tex-grid">{texList.map(x => <button key={x} className={`tex-card ${tex === x ? 'on' : ''}`} onClick={() => setTex(x)}><TextureSample name={x} /><span className="small">{x}</span></button>)}</div>}
+      {t === 'textures' && <div style={{ maxHeight: 420, overflowY: 'auto' }} className="vstack">
+        {(['Any Room', 'Eternal', 'Icon'] as const).map(col => <div key={col} className="vstack" style={{ gap: 8 }}><div className="sup-head"><span className="tag">Texture by Pilkington</span><b>{col} collection</b><span className="muted">· dots show the privacy level (1 to 5)</span></div><div className="tex-grid">{PILKINGTON.filter(x => x.collection === col).map(x => <button key={x.name} className={`tex-card ${tex === x.name ? 'on' : ''}`} onClick={() => setTex(x.name)}><TextureSample name={x.name} /><span className="small">{x.name}</span></button>)}</div></div>)}
+        <div className="sup-head"><b>Other textures</b></div>
+        <div className="tex-grid">{texList.filter(x => !pk.includes(x)).map(x => <button key={x} className={`tex-card ${tex === x ? 'on' : ''}`} onClick={() => setTex(x)}><TextureSample name={x} /><span className="small">{x}</span></button>)}</div>
+      </div>}
       {t === 'spacers' && <Choice options={SPACERS} value={v.spacer} onChange={x => setV(s => ({ ...s, spacer: x }))} cols={3} render={o => <span className="vstack" style={{ alignItems: 'center', gap: 8, padding: '6px 0' }}><svg width="90" height="40" viewBox="0 0 90 40"><rect x="0" y="0" width="90" height="40" fill="#cfe0f3" /><rect x="0" y="16" width="90" height="8" fill={/Black/.test(o) ? '#1e1e1e' : /Grey/.test(o) ? '#7d8487' : '#f4f4f2'} stroke="#9aa3a6" /><rect x="0" y="0" width="90" height="4" fill="#9fb9d6" /><rect x="0" y="36" width="90" height="4" fill="#9fb9d6" /></svg><span>{o}</span></span>} />}
       {t === 'solar' && <Choice options={SOLAR} value={v.solar} onChange={x => setV(s => ({ ...s, solar: x }))} />}
       {t === 'self' && <Choice options={SELF_CLEAN} value={v.selfClean} onChange={x => setV(s => ({ ...s, selfClean: x }))} />}
@@ -447,17 +475,31 @@ const dot = (o: string) => <span className="chipc" style={{ width: 14, height: 1
 function HardwareModal({ it, kind, up, onClose }: { it: Item; kind: string; up: (p: Partial<Item>) => void; onClose: () => void }) {
   const door = kind === 'door' || kind === 'bifold' || kind === 'patio';
   const entrance = kind === 'door' && !/french/i.test(productById(it.productId).name);
-  type T = 'handles' | 'stays' | 'vent' | 'hinges' | 'letter' | 'knock' | 'number';
-  const [t, setT] = useState<T>('handles');
+  type T = string;
+  const fam = famOf(it);
+  const hwGroups = (fam?.groups || []).filter(g => g.tab === 'hardware');
+  const [sup, setSup] = useState<SupVal>({ ...(it.sup || {}) });
+  const setS = (k: string, x: string | string[]) => setSup(o => ({ ...o, [k]: x }));
+  const [t, setT] = useState<T>(hwGroups.length ? `sup:${hwGroups[0].id}` : 'handles');
   const [v, setV] = useState({ handle: it.handle, stay: it.stay, vent: it.vent, hinge: it.hinge, letterbox: it.letterbox, knocker: it.knocker, number: it.number });
   const [htype, setHtype] = useState(DOOR_HANDLE_TYPES[0]);
   const s = (p: Partial<typeof v>) => setV(x => ({ ...x, ...p }));
-  const tabs: { id: T; label: string }[] = door ? [{ id: 'handles', label: 'Handles' }, { id: 'hinges', label: 'Hinges' }, { id: 'letter', label: 'Letter Box' }, { id: 'knock', label: 'Knockers' }, { id: 'number', label: 'Number' }, { id: 'vent', label: 'Ventilation' }] : [{ id: 'handles', label: 'Handles' }, { id: 'stays', label: 'Peg Stays' }, { id: 'vent', label: 'Ventilation' }];
+  const supTabs = hwGroups.map(g => ({ id: `sup:${g.id}`, label: g.title }));
+  const baseTabs: { id: T; label: string }[] = door ? [{ id: 'handles', label: 'Handles' }, { id: 'hinges', label: 'Hinges' }, { id: 'letter', label: 'Letter Box' }, { id: 'knock', label: 'Knockers' }, { id: 'number', label: 'Number' }, { id: 'vent', label: 'Ventilation' }] : [{ id: 'handles', label: 'Handles' }, { id: 'stays', label: 'Peg Stays' }, { id: 'vent', label: 'Ventilation' }];
+  // Supplier products show the supplier's own hardware first; Framepoint's standard tabs stay (minus ones the supplier replaces).
+  const tabs = [...supTabs, ...baseTabs.filter(b => !(supTabs.length && (b.id === 'handles' || (b.id === 'letter' && hwGroups.some(g => g.id === 'cd-letter')) || (b.id === 'knock' && hwGroups.some(g => g.id === 'cd-knocker')) || (b.id === 'hinges' && hwGroups.some(g => g.id === 'cd-hinge')))))];
+  const done = () => {
+    const hg = hwGroups.find(g => /handle|furniture|hardware/.test(g.id));
+    const hv = hg ? sup[hg.id] : undefined, hc = hg ? (sup[`${hg.id}:colour`] as string) : '';
+    const handle = hv ? `${Array.isArray(hv) ? hv[0] : hv}${hc ? ' ' + hc : ''}` : v.handle;
+    up({ ...v, handle, sup }); onClose();
+  };
   const opens = it.cols.some(c => c.panes.some(p => p.opener !== 'fixed'));
   return (
-    <Modal title="Manage Hardware" onClose={onClose} width={720} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => { up(v); onClose(); }}>Done</button></>}>
+    <Modal title="Manage Hardware" onClose={onClose} width={820} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={done}>Done</button></>}>
       <MTabs value={t} onChange={setT} items={tabs} />
-      <div style={{ maxHeight: 380, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ maxHeight: 420, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {hwGroups.map(g => t === `sup:${g.id}` && <GroupPicker key={g.id} g={g} supplier={fam!.supplier} val={sup} set={setS} />)}
         {t === 'handles' && (!opens ? <NA what="A handle (no opener yet)" /> : door ? <>
           <Field label="Type"><Choice options={DOOR_HANDLE_TYPES} value={htype} onChange={setHtype} /></Field>
           <Choice options={DOOR_HANDLES} value={v.handle} onChange={x => s({ handle: x })} render={o => <span className="hstack" style={{ gap: 8 }}>{dot(o)}{o}</span>} />
@@ -481,9 +523,16 @@ function ExtrasModal({ it, door, up, onClose }: { it: Item; door: boolean; up: (
   const [showCustom, setShowCustom] = useState(it.custom.length > 0);
   const blank = (): CustomExtra => ({ id: uid('ce'), name: '', qty: 1, price: 0, supplier: '', ref: '', note: '', onDocs: true, onDrawing: false });
   const set = (id: string, p: Partial<CustomExtra>) => setCustom(c => c.map(x => (x.id === id ? { ...x, ...p } : x)));
+  const fam = famOf(it);
+  const exGroups = (fam?.groups || []).filter(g => g.tab === 'extras');
+  const [sup, setSup] = useState<SupVal>({ ...(it.sup || {}) });
+  const [xt, setXt] = useState(exGroups.length ? exGroups[0].id : 'framepoint');
+  const cillOf = (x: string | string[] | undefined) => { const n = Array.isArray(x) ? x[0] : x; return n ? (/Flush/.test(n) ? 'None' : /180/.test(n) ? '180mm' : /210|225/.test(n) ? '180mm' : it.cill) : it.cill; };
   return (
-    <Modal title="Manage Item Extras" onClose={onClose} width={720} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => { up({ extras: on, custom: custom.filter(c => c.name.trim()) }); onClose(); }}>Apply</button></>}>
-      <div className="list" style={{ border: '1px solid var(--border)', borderRadius: 10, maxHeight: 440, overflowY: 'auto' }}>
+    <Modal title="Manage Item Extras" onClose={onClose} width={820} footer={<><button className="btn btn-grey" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => { up({ extras: on, custom: custom.filter(c => c.name.trim()), sup, ...(sup.cill ? { cill: cillOf(sup.cill) } : {}) }); onClose(); }}>Apply</button></>}>
+      {exGroups.length > 0 && <MTabs value={xt} onChange={setXt} items={[...exGroups.map(g => ({ id: g.id, label: g.title })), { id: 'framepoint', label: 'Item Extras' }]} />}
+      {exGroups.map(g => xt === g.id && <div key={g.id} style={{ maxHeight: 440, overflowY: 'auto' }}><GroupPicker g={g} supplier={fam!.supplier} val={sup} set={(k, x) => setSup(o => ({ ...o, [k]: x }))} /></div>)}
+      {(xt === 'framepoint' || !exGroups.length) && <div className="list" style={{ border: '1px solid var(--border)', borderRadius: 10, maxHeight: 440, overflowY: 'auto' }}>
         <div style={{ padding: '10px 12px' }}>
           <span className="hstack" style={{ gap: 10 }}><Switch on={showCustom} onChange={v => { setShowCustom(v); if (v && !custom.length) setCustom([blank()]); if (!v) setCustom([]); }} /><b className="small">Custom Extras</b></span>
           {showCustom && (
@@ -509,7 +558,7 @@ function ExtrasModal({ it, door, up, onClose }: { it: Item; door: boolean; up: (
             <span className="hstack" style={{ gap: 10 }}><Switch on={on.includes(e.id)} onChange={v => setOn(x => (v ? [...x, e.id] : x.filter(y => y !== e.id)))} /><span className="small">{e.name}</span></span>
           </div>
         ))}
-      </div>
+      </div>}
     </Modal>
   );
 }

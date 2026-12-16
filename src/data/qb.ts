@@ -1,10 +1,11 @@
+import { FAMILIES } from './catalog';
 // Quote builder: Jadeite's own design-and-price tool (replaces Framepoint).
 // The salesperson draws each window or door once, sets every part, and the price updates as they go.
 
 export type Range = 'PVCu' | 'Aluminium' | 'Timber' | 'Bereco' | 'Roseview' | 'Timberlook' | 'Decorio';
 export const RANGES: Range[] = ['PVCu', 'Aluminium', 'Timber', 'Bereco', 'Roseview', 'Timberlook', 'Decorio'];
 export type Kind = 'window' | 'door' | 'bifold' | 'patio' | 'coupled';
-export type Product = { id: string; range: Range; name: string; kind: Kind; photo: 'window' | 'door' | 'bifold' | 'house' | 'orangery' | 'roof'; supplier: string; perM2: number; base: number; blurb: string };
+export type Product = { id: string; range: Range; name: string; kind: Kind; photo: 'window' | 'door' | 'bifold' | 'house' | 'orangery' | 'roof'; supplier: string; perM2: number; base: number; blurb: string; img?: string };
 
 // Same ranges and product names as Framepoint, so the team finds everything where they expect it.
 const kindOf = (n: string): Kind => (/coupled|bay/i.test(n) ? 'coupled' : /bi-?fold/i.test(n) ? 'bifold' : /patio|sliding door|OS\d/i.test(n) ? 'patio' : /door|screen door/i.test(n) ? 'door' : 'window');
@@ -26,7 +27,7 @@ export const PRODUCTS: Product[] = [
   P('pv-rio-sd', 'PVCu', 'Rehau Rio Flush Single Door', 'Emplas', 0, 1620),
   P('pv-rio-sdm', 'PVCu', 'Rehau Rio Flush Single Door (Mechanical)', 'Emplas', 0, 1690),
   P('pv-rio-fr', 'PVCu', 'Rehau Rio French Door', 'Emplas', 0, 2380),
-  P('pv-compdoor', 'PVCu', 'Comp Door Composite Door', 'Door-Stop', 0, 1890),
+  P('pv-compdoor', 'PVCu', 'Comp Door Composite Door', 'Comp Door', 0, 1890),
   P('pv-r2', 'PVCu', 'Residence R2 Flush Casement', 'Emplas', 520, 250),
   P('pv-r7', 'PVCu', 'Residence R7 Flush Casement', 'Emplas', 560, 260),
   P('he-cas', 'PVCu', 'Residence R9 Flush Casement', 'Emplas', 600, 280),
@@ -49,17 +50,39 @@ export const PRODUCTS: Product[] = [
   P('al-oi30-fr', 'Aluminium', 'Origin OI-30 French Door', 'Origin', 0, 3700),
   P('al-oi30-sd', 'Aluminium', 'Origin OI-30 Single Door', 'Origin', 0, 2750),
   P('al-os20', 'Aluminium', 'Origin OS20 Patio Door', 'Origin', 0, 2950),
-  P('al-os29', 'Aluminium', 'Origin OS29 Patio Door', 'Origin', 0, 3150),
+  P('al-os29', 'Aluminium', 'Origin OS29+ Patio Door', 'Origin', 0, 3150),
   P('al-os44', 'Aluminium', 'Origin OS44 Patio Door', 'Origin', 0, 3350),
   P('al-os77', 'Aluminium', 'Origin OS77 Patio Door', 'Origin', 0, 3900),
   P('al-ow70', 'Aluminium', 'Origin OW70 Casement', 'Origin', 860, 310),
   P('al-ow80', 'Aluminium', 'Origin OW80 Casement', 'Origin', 940, 340),
-  P('ti-sash', 'Timber', 'Timber Sash Window - Cords & Weights', 'Bereco', 1150, 450),
-  P('ti-door', 'Timber', 'Bespoke Timber Front Door', 'Bereco', 0, 2900),
-  P('ti-flush', 'Timber', 'Timber Flush Casement', 'Bereco', 960, 360),
-  P('ti-storm', 'Timber', 'Stormproof Casement', 'Bereco', 880, 340),
-  P('ti-french', 'Timber', 'Timber French Doors', 'Bereco', 0, 3400),
-  P('ti-coupled', 'Timber', 'Timber Coupled Item', 'Bereco', 900, 350),
+  P('al-ow70-pic', 'Aluminium', 'Origin OW70 Picture', 'Origin', 720, 260),
+  P('al-ow70-bay', 'Aluminium', 'Origin OW70 Bay', 'Origin', 900, 340),
+  P('al-ow70-fr', 'Aluminium', 'Origin OW70 French Window', 'Origin', 900, 330),
+  P('al-ow80-pic', 'Aluminium', 'Origin OW80 Picture', 'Origin', 780, 280),
+  P('al-ow80-bay', 'Aluminium', 'Origin OW80 Bay', 'Origin', 980, 360),
+  P('al-ow80-gable', 'Aluminium', 'Origin OW80 Gable', 'Origin', 1100, 420),
+  P('al-ow80-fr', 'Aluminium', 'Origin OW80 French Window', 'Origin', 980, 350),
+  P('al-ow80-tt', 'Aluminium', 'Origin OW80 Tilt and Turn', 'Origin', 1020, 360),
+  P('al-ob72-win', 'Aluminium', 'Origin OB72 Bi-folding Window', 'Origin', 0, 1150),
+  P('al-slide-win', 'Aluminium', 'Origin Sliding Window', 'Origin', 960, 380),
+  P('al-res-door', 'Aluminium', 'Origin Residential Door', 'Origin', 0, 2950),
+  P('al-res-fr', 'Aluminium', 'Origin Residential French Door', 'Origin', 0, 4300),
+  P('ti-sash', 'Timber', 'Timber Sash Window - Cords & Weights', 'George Barnsdale', 1150, 450),
+  P('ti-sash-sb', 'Timber', 'Timber Sash Window - Spiral Balance', 'George Barnsdale', 1050, 420),
+  P('ti-york', 'Timber', 'Yorkshire Sliding Sash', 'George Barnsdale', 1080, 420),
+  P('ti-cas', 'Timber', 'Timber Casement', 'George Barnsdale', 900, 340),
+  P('ti-flush', 'Timber', 'Timber Flush Casement', 'George Barnsdale', 960, 360),
+  P('ti-storm', 'Timber', 'Stormproof Casement', 'George Barnsdale', 880, 340),
+  P('ti-tt', 'Timber', 'Timber Tilt & Turn', 'George Barnsdale', 1100, 400),
+  P('ti-pivot', 'Timber', 'Timber Pivot Window', 'George Barnsdale', 1150, 430),
+  P('ti-coupled', 'Timber', 'Timber Coupled Item', 'George Barnsdale', 900, 350),
+  P('ti-door', 'Timber', 'Bespoke Timber Front Door', 'George Barnsdale', 0, 2900),
+  P('ti-single', 'Timber', 'Timber Single Door', 'George Barnsdale', 0, 2300),
+  P('ti-stable', 'Timber', 'Timber Stable Door', 'George Barnsdale', 0, 2600),
+  P('ti-french', 'Timber', 'Timber French Doors', 'George Barnsdale', 0, 3400),
+  P('ti-bifold', 'Timber', 'Timber Bifold Door', 'George Barnsdale', 0, 1600),
+  P('ti-sliding', 'Timber', 'Timber Sliding Door', 'George Barnsdale', 0, 4200),
+  P('ti-tilt-slide', 'Timber', 'Timber Tilt & Slide Door', 'George Barnsdale', 0, 4600),
   P('be-con-sb', 'Bereco', 'Contemporary Sliding Sash (Spiral Balance)', 'Bereco', 1050, 420),
   P('be-con-cw', 'Bereco', 'Contemporary Sliding Sash (Cords & Weights)', 'Bereco', 1180, 460),
   P('be-tra-sb', 'Bereco', 'Traditional Sliding Sash (Spiral Balance)', 'Bereco', 1090, 430),
@@ -89,9 +112,29 @@ export const PRODUCTS: Product[] = [
   P('st-in-single', 'Decorio', 'Internal Steel-look Single Door', 'Decorio', 0, 2400),
   P('st-in-french', 'Decorio', 'Internal Steel-look French Door', 'Decorio', 0, 3100),
   P('st-in-coupled', 'Decorio', 'Internal Steel-look Coupled Item', 'Decorio', 960, 370),
+  P('st-in-slide', 'Decorio', 'Internal Steel-look Single Sliding Door', 'Decorio', 0, 2800),
+  P('st-in-slide2', 'Decorio', 'Internal Steel-look Double Sliding Door', 'Decorio', 0, 4200),
+  P('st-in-hinged2', 'Decorio', 'Internal Steel-look Double Hinged Door', 'Decorio', 0, 3300),
 ];
+const CAT = 'images/cat/';
+const PIMG: [RegExp, string][] = [
+  [/Ultimate Rose/, 'roseview/ultimate.jpg'], [/Heritage Rose/, 'roseview/heritage.jpg'], [/Charisma Rose/, 'roseview/charisma.jpg'],
+  [/Comp Door/, 'compdoor/style-whitmore.jpg'], [/Residential French/, 'origin/residential-side.jpg'], [/Residential Door/, 'origin/residential.jpg'],
+  [/OS29/, 'origin/os29.jpg'], [/OS20/, 'origin/os29-black.jpg'], [/OS44/, 'origin/os44.jpg'], [/OS77/, 'origin/os77.jpg'], [/OW70 Casement/, 'origin/ow70-casement.jpg'], [/OW70 Picture/, 'origin/ow70-picture.jpg'], [/OW70 Bay/, 'origin/ow70-bay.jpg'], [/OW70 French/, 'origin/soho.jpg'],
+  [/OW80 Casement/, 'origin/ow80-casement.jpg'], [/OW80 Picture/, 'origin/ow80-casement2.jpg'], [/OW80 Bay/, 'origin/ow80-casement-gable.jpg'], [/OW80 Gable/, 'origin/ow80-gable.jpg'], [/OW80 French/, 'origin/georgian.jpg'], [/OW80 Tilt/, 'origin/gallery.jpg'],
+  [/OB72 Bi-folding Window/, 'origin/ob72-bifold-window.jpg'], [/Origin Sliding Window/, 'origin/os29.jpg'], [/OB\d+ Bi-fold Door|Aluminium Bifold/, 'origin/ob49-door.jpg'], [/OB72 (French|Single)|OI-30/, 'origin/ob72-door.jpg'],
+  [/Timber Sash Window - Cords/, 'barnsdale/sash.jpg'], [/Spiral Balance/, 'barnsdale/sash2.jpg'], [/Yorkshire/, 'barnsdale/yorkshire.jpg'], [/^Timber Casement|Stormproof/, 'barnsdale/casement.jpg'], [/Timber Flush Casement/, 'barnsdale/flush-casement.jpg'],
+  [/Timber Tilt & Turn/, 'barnsdale/tilt-turn.jpg'], [/Pivot/, 'barnsdale/pivot.jpg'], [/Timber Coupled/, 'barnsdale/bay.jpg'], [/Bespoke Timber Front Door/, 'barnsdale/entrance.jpg'], [/Timber Single Door|Timber Stable/, 'barnsdale/stable.jpg'],
+  [/Timber French/, 'barnsdale/french.jpg'], [/Timber Bifold/, 'barnsdale/bifold.jpg'], [/Timber Sliding|Tilt & Slide/, 'barnsdale/sliding.jpg'],
+  [/External.*Door|External.*Screen/, 'decorio/ext-door.jpg'], [/External.*Bi-fold/, 'decorio/bifold.jpg'], [/External.*Window|External.*Coupled/, 'decorio/ext-window.jpg'],
+  [/Internal.*Sliding/, 'decorio/int-sliding.jpg'], [/Internal.*(Hinged|Single Door|French)/, 'decorio/int-hinged.jpg'], [/Internal.*(Screen|Coupled)/, 'decorio/int-screen.jpg'],
+];
+// External bi-fold must win over the external door rule
+PIMG.sort((a, b) => (/Bi-fold/.test(String(b[0])) ? 1 : 0) - (/Bi-fold/.test(String(a[0])) ? 1 : 0));
+PRODUCTS.forEach(p => { const m = PIMG.find(([r]) => r.test(p.name)); if (m) p.img = CAT + m[1]; });
+export const productImg = (p: Product, IMGMAP: Record<string, string>) => p.img || IMGMAP[p.photo];
 export const productById = (id: string) => PRODUCTS.find(p => p.id === id) || PRODUCTS[2];
-export const SUPPLIERS = ['Emplas', 'Door-Stop', 'Origin', 'Bereco', 'Roseview', 'Timberlook', 'Decorio'];
+export const SUPPLIERS = ['Emplas', 'Door-Stop', 'Origin', 'George Barnsdale', 'Bereco', 'Roseview', 'Timberlook', 'Decorio', 'Comp Door'];
 
 // Parts Shop: things that are not a window or door (same groups as Framepoint).
 export type Part = { id: string; group: string; name: string; unit: string; price: number; cost: number };
@@ -157,12 +200,14 @@ export const COLOURS: Colour[] = [
 export const FOIL_NAMES = FOILS.map(f => f[0]);
 export const PAINT_NAMES = PAINTS.map(f => f[0]);
 export const PAINT_BASES = ['Smooth White - Smooth White', 'Woodgrain - Smooth White', 'Woodgrain - Woodgrain'];
-export const colourByName = (n: string) => COLOURS.find(c => c.name === n) || COLOURS[0];
+const SUP_COLOURS: Colour[] = [];
+Object.values(FAMILIES).forEach(f => [...(f.colours || []), ...(f.frameColours || [])].forEach(o => { if (o.hex && !SUP_COLOURS.some(c => c.name === o.name)) SUP_COLOURS.push({ name: o.name, hex: o.hex, kind: 'Paint', grain: /woodgrain|oak|rosewood|stain|walnut|teak|mahogany|ebony/i.test(o.name) }); }));
+export const colourByName = (n: string) => COLOURS.find(c => c.name === n) || SUP_COLOURS.find(c => c.name === n) || COLOURS[0];
 
 export const UNITS = ['DG Annealed', 'DG Laminated', 'DG Toughened', '4-20-4 Annealed', '4-20-4 Toughened', '6.4-16-6.4 Laminated'];
 export const MORE_UNITS = ['TG Annealed', 'TG Toughened', 'TG Laminated', '4-16-4 Annealed', '4-16-4 Toughened', '6-16-6 Toughened', '6.8-16-4 Acoustic Laminated'];
 export const PANEL = 'Panel';
-export const TEXTURES = ['Clear', 'Arctic', 'Autumn', 'Chantilly', 'Charcoal Sticks', 'Contora', 'Cotswold', 'Digital', 'Everglade', 'Flemish', 'Florielle', 'Mayflower', 'Minster', 'Oak', 'Pelerine', 'Stippolyte', 'Sycamore', 'Taffeta', 'Warwick', 'Satin', 'Opal acid etched', 'Canterbury', 'Reeded'];
+export const TEXTURES = ['Clear', 'Arctic', 'Autumn', 'Cassini', 'Chantilly', 'Charcoal Sticks', 'Contora', 'Cotswold', 'Digital', 'Everglade', 'Flemish', 'Florielle', 'Mayflower', 'Minster', 'Oak', 'Pelerine', 'Reeded', 'Stippolyte', 'Sycamore', 'Taffeta', 'Tribal', 'Warwick', 'Satin', 'Opal acid etched', 'Canterbury'];
 export const SPACERS = ['20mm Swiss Spacer Black', '20mm Swiss Spacer White', '20mm Swiss Spacer Grey', 'Warm Edge Black', 'Warm Edge White', 'Warm Edge Grey'];
 export const SOLAR = ['None', 'Solar Control Neutral', 'Solar Control Blue', 'Solar Control Grey'];
 export const SELF_CLEAN = ['None', 'Self Clean (outside pane)'];
@@ -221,6 +266,7 @@ export type Item = {
   handle: string; stay: string; vent: string; hinge: string; letterbox: string; knocker: string; number: string;
   extras: string[]; custom: CustomExtra[];
   coupled?: { type: string; facets: number };
+  sup?: Record<string, string | string[]>; doorStyle?: string; doorGlass?: string; backing?: string;
 };
 export type PartLine = { id: string; type: 'part'; partId: string; location: string; jobType: string; qty: number; price: number; note: string; pages: { quote: boolean; survey: boolean; contract: boolean } };
 export type CustomLine = { id: string; type: 'custom'; name: string; location: string; jobType: string; unit: string; qty: number; cost: number; price: number; discountable: boolean; supplier: string; supplierRef: string; note: string; image?: string; pages: { quote: boolean; survey: boolean; contract: boolean } };
@@ -306,6 +352,8 @@ export const DEFAULT_SETTINGS = (): Settings => ({
     { name: 'Emplas', code: 'EMP', email: 'orders@emplas.co.uk', connected: true, leadWeeks: 4 },
     { name: 'Door-Stop', code: 'DST', email: 'orders@door-stop.co.uk', connected: true, leadWeeks: 3 },
     { name: 'Origin', code: 'ORG', email: 'trade@origin-global.com', connected: true, leadWeeks: 5 },
+    { name: 'George Barnsdale', code: 'GBA', email: 'enquiries@georgebarnsdale.co.uk', connected: true, leadWeeks: 10 },
+    { name: 'Comp Door', code: 'CMP', email: 'orders@compdoor.co.uk', connected: true, leadWeeks: 3 },
     { name: 'Bereco', code: 'BER', email: 'sales@bereco.co.uk', connected: true, leadWeeks: 8 },
     { name: 'Roseview', code: 'RSV', email: 'orders@roseview.co.uk', connected: true, leadWeeks: 6 },
     { name: 'Timberlook', code: 'TLK', email: 'sales@timberlook.com', connected: true, leadWeeks: 6 },

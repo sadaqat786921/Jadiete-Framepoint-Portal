@@ -39,7 +39,7 @@ export default function AddItem() {
           <div className="sr-grid">
             {products.map(p => (
               <button key={p.id} className="card prod-card" onClick={() => setPick(p)}>
-                <img src={IMG[p.photo]} alt="" />
+                <img src={p.img || IMG[p.photo]} alt="" />
                 <div className="vstack" style={{ gap: 2, padding: '12px 14px', textAlign: 'left' }}><span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.5px' }}>{p.range}</span><b>{nameOf(st.settings, p)}</b></div>
               </button>
             ))}
